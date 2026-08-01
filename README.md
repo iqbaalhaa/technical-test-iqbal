@@ -267,6 +267,11 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `POST` | `/applications/{id}/documents` | Pemilik | Mengunggah dokumen pendukung |
 | `DELETE` | `/applications/{id}/documents/{doc}` | Pemilik | Menghapus dokumen |
 | `GET` | `/applications/{id}/documents/{doc}/download` | Pemilik / Penilai | Mengunduh dokumen dari disk privat |
+| `POST` | `/applications/{id}/claim` | Penilai | Mengambil permohonan dari antrean dan menguncinya |
+| `POST` | `/applications/{id}/release` | Pemegang berkas | Melepas permohonan kembali ke antrean |
+| `POST` | `/applications/{id}/force-release` | Admin | Membebaskan berkas yang tertahan pada penilai tidak aktif |
+| `POST` | `/applications/{id}/notes` | Pemegang berkas | Menambah catatan penilaian tanpa mengubah status |
+| `POST` | `/applications/{id}/decision` | Pemegang berkas | Menyetujui, meminta revisi, atau menolak |
 | `GET` | `/master/document-types` | Admin | Daftar jenis dokumen, mendukung `q`, `is_active`, `per_page` |
 | `POST` | `/master/document-types` | Admin | Menambah jenis dokumen |
 | `PUT` | `/master/document-types/{id}` | Admin | Mengubah jenis dokumen |
@@ -289,6 +294,18 @@ Dapat disetel melalui `.env`:
 | `DOCUMENT_DISK` | `local` | Disk penyimpanan, bersifat privat |
 
 Jenis berkas yang diterima: `pdf`, `doc`, `docx`, `jpg`, `jpeg`, `png`.
+
+### Keputusan Penilaian
+
+Endpoint `/applications/{id}/decision` menerima tiga nilai pada kolom `decision`:
+
+| Nilai | Status berikutnya | Catatan |
+| --- | --- | --- |
+| `approved` | `approved` | Opsional |
+| `revision_requested` | `revision_requested` | **Wajib** — pemohon perlu tahu apa yang harus diperbaiki |
+| `rejected` | `rejected` | **Wajib** — penolakan harus disertai alasan tertulis |
+
+Ketiganya memiliki hak akses terpisah (`reviews.approve`, `reviews.request-revision`, `reviews.reject`), sehingga kewenangan menyetujui dapat dipisahkan dari kewenangan menolak bila kelak dibutuhkan.
 
 ## Konvensi Git
 
@@ -325,7 +342,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 1** — Autentikasi Sanctum dan hak akses tiga peran
 - [x] **Tahap 2** — Master data jenis dokumen dan pengguna
 - [x] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
-- [ ] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
+- [x] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
 - [ ] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
 - [ ] **Tahap 6** — Dashboard beserta cache agregasi
 - [ ] **Tahap 7** — Ekspor laporan Excel dan PDF melalui antrean
