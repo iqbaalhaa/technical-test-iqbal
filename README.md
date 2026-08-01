@@ -1,0 +1,247 @@
+# Sistem Informasi Persetujuan Dokumen
+
+Aplikasi pengelolaan pengajuan permohonan dokumen kelayakan pada instansi pemerintah, mulai dari pengajuan oleh pemohon, verifikasi dan penilaian oleh penilai, hingga keputusan akhir berupa **Disetujui**, **Revisi**, atau **Ditolak**.
+
+Dibangun sebagai technical test untuk posisi Full Stack Programmer.
+
+---
+
+## Daftar Isi
+
+- [Teknologi](#teknologi)
+- [Struktur Repositori](#struktur-repositori)
+- [Peran Pengguna](#peran-pengguna)
+- [Alur Status Permohonan](#alur-status-permohonan)
+- [Keputusan Desain](#keputusan-desain)
+- [Prasyarat](#prasyarat)
+- [Cara Menjalankan](#cara-menjalankan)
+- [Konvensi Git](#konvensi-git)
+- [Status Pengerjaan](#status-pengerjaan)
+
+---
+
+## Teknologi
+
+| Lapisan | Teknologi |
+| --- | --- |
+| Bahasa | PHP 8.2+ |
+| Framework Backend | Laravel 12 |
+| Basis Data | PostgreSQL 18 |
+| Autentikasi | Laravel Sanctum (token) |
+| Hak Akses | Spatie Laravel Permission |
+| Frontend | Vue 3 + TypeScript + Vite |
+| Antarmuka | Tailwind CSS |
+| Grafik | Chart.js |
+| Ekspor | Maatwebsite Excel, Laravel DomPDF |
+| Antarmuka Data | REST API |
+
+## Struktur Repositori
+
+```
+technical-test-iqbal/
+├── backend/          Laravel 12 — REST API
+│   └── app/
+│       ├── Enums/            Status permohonan, peran, keputusan penilaian
+│       ├── Http/
+│       │   ├── Controllers/  Tipis, hanya menerima request dan mengembalikan response
+│       │   ├── Middleware/   Pembatas akses berdasarkan peran
+│       │   ├── Requests/     Seluruh aturan validasi
+│       │   └── Resources/    Bentuk keluaran JSON
+│       ├── Models/           Model Eloquent beserta relasinya
+│       ├── Policies/         Aturan otorisasi per aksi
+│       └── Services/         Logika bisnis, termasuk transisi status permohonan
+└── frontend/         Vue 3 — antarmuka pengguna
+```
+
+Pemisahan ini disengaja: **controller tidak memuat logika bisnis, model tidak memuat aturan otorisasi.** Seluruh perubahan status permohonan hanya boleh melewati satu service terpusat, sehingga pencatatan riwayat dan pengiriman notifikasi tidak mungkin terlewat pada salah satu jalur.
+
+## Peran Pengguna
+
+Aplikasi ini memiliki **tiga peran**: dua sesuai spesifikasi, ditambah satu peran administrator.
+
+### Pemohon Dokumen
+
+| Hak Akses |
+| --- |
+| Login dan registrasi |
+| Dashboard pemohon |
+| Membuat permohonan dokumen |
+| Mengunggah dokumen pada form permohonan |
+| Mengubah permohonan selama masih berstatus draf |
+| Mengirim permohonan untuk dinilai |
+| Melihat status dan riwayat penilaian permohonan |
+| Melihat riwayat revisi permohonan |
+
+### Penilai Dokumen
+
+| Hak Akses |
+| --- |
+| Login |
+| Dashboard penilai |
+| Melihat seluruh permohonan yang diajukan |
+| Mengambil permohonan untuk dinilai |
+| Memberikan catatan pada permohonan yang dinilai |
+| Menyetujui permohonan |
+| Meminta revisi permohonan kepada pemohon |
+| Menolak permohonan |
+| Melihat histori seluruh penilaian |
+
+### Administrator — peran tambahan di luar spesifikasi
+
+| Hak Akses |
+| --- |
+| Login |
+| Mengelola data pengguna |
+| Mengelola master data jenis dokumen |
+| Melihat ringkasan seluruh sistem |
+| Melepas kunci permohonan yang tertahan pada penilai tidak aktif |
+
+**Mengapa peran ini ditambahkan.** Spesifikasi mewajibkan adanya fitur *Master data (Data Project, User, DLL)*, tetapi tidak satu pun dari dua peran yang disebutkan diberi hak untuk mengelolanya. Ada tiga kemungkinan penyelesaian, dan dua di antaranya bermasalah:
+
+1. **Memberikan hak kelola data pengguna kepada Pemohon** — jelas berbahaya. Pemohon adalah pihak eksternal instansi.
+2. **Menempelkannya pada Penilai** — membuat peran tersebut melampaui daftar hak aksesnya sendiri, sekaligus mencampur kewenangan penilaian teknis dengan kewenangan administrasi sistem. Pada instansi pemerintah, keduanya lazimnya dipegang unit yang berbeda.
+3. **Menambahkan peran administrator** — menjaga prinsip *least privilege*: setiap peran hanya memegang kewenangan yang benar-benar dibutuhkan.
+
+Opsi ketiga yang dipilih. Penambahan ini tidak mengurangi satu pun hak akses yang diminta spesifikasi; kedua peran asli tetap utuh persis seperti yang tertulis.
+
+## Alur Status Permohonan
+
+```
+                                     ┌─────────────► approved ── pengesahan ──► dokumen terbit
+                                     │              (final)
+draft ──► submitted ──► under_review ─┼─────────────► rejected
+  ▲       (antrean)     (dikunci      │              (final)
+  │                      satu penilai)│
+  │                                   └─────────────► revision_requested
+  │                                                            │
+  └──────────── pemohon perbaiki lalu kirim ulang ─────────────┘
+```
+
+| Status | Arti |
+| --- | --- |
+| `draft` | Masih disusun pemohon, boleh diubah dan dihapus |
+| `submitted` | Berada di antrean bersama, belum dipegang penilai mana pun |
+| `under_review` | Sudah diambil seorang penilai dan terkunci bagi penilai lain |
+| `revision_requested` | Dikembalikan ke pemohon untuk diperbaiki, nomor revisi bertambah |
+| `approved` | Disetujui, dokumen diterbitkan — status final |
+| `rejected` | Ditolak — status final, pemohon perlu membuat pengajuan baru |
+
+## Keputusan Desain
+
+**Transisi status dipusatkan pada satu service.** Tidak ada satu pun controller yang mengubah kolom status secara langsung. Konsekuensinya, setiap perubahan status dijamin selalu tercatat pada log audit dan selalu memicu notifikasi — tanpa bergantung pada kedisiplinan pemanggilnya.
+
+**Permohonan diambil dan dikunci, bukan ditugaskan.** Seluruh penilai melihat antrean yang sama, tetapi begitu seorang penilai mengambil sebuah permohonan, permohonan itu terkunci bagi penilai lain. Pengambilan dilakukan di dalam transaksi dengan pembaruan bersyarat pada level SQL, sehingga dua penilai yang menekan tombol pada saat bersamaan tidak akan sama-sama merasa memegang berkas yang sama.
+
+**Permohonan yang direvisi kembali ke penilai yang sama.** Penilai tersebutlah yang menulis catatan revisinya dan paling memahami konteksnya. Melemparnya kembali ke antrean umum berarti penilai lain harus membaca ulang seluruh berkas dari awal.
+
+**Dokumen disimpan pada disk privat.** Berkas permohonan tidak dapat diakses melalui URL publik. Pengunduhan hanya dilayani lewat endpoint yang lebih dahulu memeriksa hak akses pengguna.
+
+**Log audit bersifat hanya-tambah.** Baris pada tabel log tidak pernah diperbarui maupun dihapus. Tabel inilah yang tumbuh paling cepat, sehingga desain indeksnya diperhatikan sejak awal.
+
+**Driver antrean dan cache memakai basis data.** Dipilih agar proyek dapat langsung dijalankan tanpa memasang Redis terlebih dahulu. Konfigurasi Docker yang disertakan menyediakan Redis, dan pemindahannya cukup dengan mengubah dua baris pada `.env`.
+
+## Prasyarat
+
+| Kebutuhan | Versi minimum | Catatan |
+| --- | --- | --- |
+| PHP | 8.2 | Ekstensi wajib: `pdo_pgsql`, `mbstring`, `openssl`, `zip`, `gd`, `bcmath` |
+| Composer | 2.x | |
+| PostgreSQL | 14+ | Diuji pada PostgreSQL 18 |
+| Node.js | 22.18+ atau 24.12+ | |
+| pnpm | 10.x | Boleh diganti npm dengan menyesuaikan perintahnya |
+
+Periksa ekstensi PHP yang aktif dengan `php -m`.
+
+## Cara Menjalankan
+
+### 1. Backend
+
+```bash
+cd backend
+composer install
+```
+
+Salin berkas konfigurasi lalu buat kunci aplikasi:
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+Buat basis data kosong pada PostgreSQL:
+
+```sql
+CREATE DATABASE technical_test_iqbal;
+```
+
+Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` pada berkas `.env` dengan kredensial PostgreSQL Anda, lalu jalankan migrasi:
+
+```bash
+php artisan migrate
+```
+
+Jalankan server pengembangan:
+
+```bash
+php artisan serve
+```
+
+API tersedia pada `http://localhost:8000`.
+
+### 2. Frontend
+
+Pada terminal terpisah:
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+Antarmuka tersedia pada `http://localhost:5173`.
+
+## Konvensi Git
+
+Riwayat proyek disusun bertahap agar mudah ditelusuri.
+
+**Branch**
+
+| Branch | Peruntukan |
+| --- | --- |
+| `main` | Hanya menerima gabungan pada tahap yang telah stabil |
+| `development` | Branch integrasi seluruh pekerjaan |
+| `feature/*`, `chore/*`, `perf/*` | Satu branch untuk satu tahap pengerjaan |
+
+Penggabungan ke `development` selalu memakai `--no-ff` agar struktur percabangan tetap terekam pada riwayat.
+
+**Pesan commit**
+
+Memakai awalan konvensional dengan deskripsi Bahasa Indonesia:
+
+```
+feat: tambah endpoint pengiriman permohonan untuk penilaian
+fix: perbaiki validasi ukuran berkas unggahan
+perf: tambah indeks gabungan pada tabel permohonan
+test: tambah pengujian transisi status permohonan
+docs: lengkapi panduan instalasi
+chore: pasang paket spatie laravel permission
+```
+
+## Status Pengerjaan
+
+Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
+
+- [x] **Tahap 0** — Fondasi proyek: pemasangan paket, struktur direktori, konfigurasi lingkungan
+- [ ] **Tahap 1** — Autentikasi Sanctum dan hak akses tiga peran
+- [ ] **Tahap 2** — Master data jenis dokumen dan pengguna
+- [ ] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
+- [ ] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
+- [ ] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
+- [ ] **Tahap 6** — Dashboard beserta cache agregasi
+- [ ] **Tahap 7** — Ekspor laporan Excel dan PDF melalui antrean
+- [ ] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
+- [ ] **Tahap 9** — Fondasi frontend dan autentikasi
+- [ ] **Tahap 10** — Antarmuka modul pemohon
+- [ ] **Tahap 11** — Antarmuka modul penilai dan dashboard grafik
+- [ ] **Tahap 12** — Antarmuka modul administrator
+- [ ] **Tahap 13** — Pengujian, Docker, CI/CD, dan dokumentasi akhir
