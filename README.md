@@ -56,13 +56,23 @@ technical-test-iqbal/
 └── frontend/         Vue 3 — antarmuka pengguna
     └── src/
         ├── components/       Komponen kecil yang dipakai ulang
-        ├── layouts/          Kerangka tampilan aplikasi
+        │   └── charts/       Pembungkus Chart.js beserta padanan tabelnya
+        ├── layouts/          Kerangka tampilan: sidebar dan bilah atas
         ├── router/           Definisi rute beserta penjaganya
         ├── services/         Satu-satunya lapisan yang memanggil API
         ├── stores/           Status aplikasi dengan Pinia
         ├── types/            Tipe data yang sejalan dengan balasan API
-        └── views/            Halaman per rute
+        ├── utils/            Pemformatan tanggal, angka, dan unduhan berkas
+        └── views/            Halaman per rute, dikelompokkan per modul
 ```
+
+### Susunan Antarmuka
+
+Aplikasi memakai kerangka **sidebar tetap** di kiri dan **bilah atas** yang menempel saat digulir. Sidebar memuat navigasi yang dikelompokkan per urusan — Utama, Permohonan, Penilaian, Master Data — sehingga menu tidak menumpuk dalam satu baris ketika bertambah banyak. Pada layar sempit sidebar ditarik keluar lewat tombol menu.
+
+Isi menunya **disusun dari hak akses yang dikirim server**, bukan dari nama peran. Kelompok yang seluruh isinya tidak terlihat ikut disembunyikan, sehingga tiap peran hanya melihat menu yang benar-benar dapat dibukanya. Aturan yang sama berlaku pada tombol aksi di setiap halaman: keduanya membaca `abilities` yang dihitung `ApplicationPolicy`, sehingga tidak ada aturan otorisasi yang ditulis ulang di sisi klien.
+
+Bilah atas memuat judul halaman, aksi utamanya, **lonceng pemberitahuan** dengan penanda jumlah yang belum dibaca, dan tombol keluar.
 
 Pemisahan ini disengaja: **controller tidak memuat logika bisnis, model tidak memuat aturan otorisasi.** Seluruh perubahan status permohonan hanya boleh melewati satu service terpusat, sehingga pencatatan riwayat dan pengiriman notifikasi tidak mungkin terlewat pada salah satu jalur.
 
@@ -353,7 +363,7 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `GET` | `/references/document-types` | Token | Jenis dokumen aktif, untuk mengisi formulir permohonan |
 | `GET` | `/references/upload-rules` | Token | Batas ukuran, jumlah, dan format berkas yang diterima |
 | `GET` | `/dashboard` | Token | Ringkasan dashboard; bentuknya menyesuaikan peran pengguna |
-| `GET` | `/notifications` | Token | Kotak masuk pemberitahuan; filter `unread` |
+| `GET` | `/notifications` | Token | Kotak masuk pemberitahuan; filter `unread`, memuat `meta.unread_total` |
 | `POST` | `/notifications/{id}/read` | Token | Menandai satu pemberitahuan telah dibaca |
 | `POST` | `/notifications/read-all` | Token | Menandai seluruh pemberitahuan telah dibaca |
 | `GET` | `/applications` | Token | Daftar permohonan; pemohon melihat miliknya, penilai melihat seluruhnya. Filter `status`, `document_type_id`, `q`, `from`, `to`, `queue`; `mode=cursor` untuk keyset |
