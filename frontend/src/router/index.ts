@@ -73,6 +73,18 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['penilai', 'admin'], title: 'Histori Penilaian' },
     },
     {
+      path: '/master/pengguna',
+      name: 'master.users',
+      component: () => import('@/views/admin/UsersView.vue'),
+      meta: { requiresAuth: true, roles: ['admin'], title: 'Manajemen Pengguna' },
+    },
+    {
+      path: '/master/jenis-dokumen',
+      name: 'master.document-types',
+      component: () => import('@/views/admin/DocumentTypesView.vue'),
+      meta: { requiresAuth: true, roles: ['admin'], title: 'Master Jenis Dokumen' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
