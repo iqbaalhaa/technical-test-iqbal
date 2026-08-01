@@ -152,6 +152,8 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Log audit bersifat hanya-tambah.** Baris pada tabel log tidak pernah diperbarui maupun dihapus. Tabel inilah yang tumbuh paling cepat, sehingga desain indeksnya diperhatikan sejak awal.
 
+**Riwayat dibaca dengan jumlah kueri tetap.** Pengelompokan dokumen dan catatan per revisi dikerjakan di memori setelah dua kueri, bukan dengan mengueri ulang untuk tiap revisi. Ada pengujian yang menghitung jumlah kueri pada permohonan dengan tujuh revisi untuk memastikan angkanya tidak ikut bertambah.
+
 **Driver antrean dan cache memakai basis data.** Dipilih agar proyek dapat langsung dijalankan tanpa memasang Redis terlebih dahulu. Konfigurasi Docker yang disertakan menyediakan Redis, dan pemindahannya cukup dengan mengubah dua baris pada `.env`.
 
 ## Prasyarat
@@ -272,6 +274,10 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `POST` | `/applications/{id}/force-release` | Admin | Membebaskan berkas yang tertahan pada penilai tidak aktif |
 | `POST` | `/applications/{id}/notes` | Pemegang berkas | Menambah catatan penilaian tanpa mengubah status |
 | `POST` | `/applications/{id}/decision` | Pemegang berkas | Menyetujui, meminta revisi, atau menolak |
+| `GET` | `/applications/{id}/timeline` | Pemilik / Penilai | Lini masa seluruh perubahan permohonan |
+| `GET` | `/applications/{id}/reviews` | Pemilik / Penilai | Catatan dan keputusan penilaian |
+| `GET` | `/applications/{id}/revisions` | Pemilik / Penilai | Dokumen dan catatan dikelompokkan per revisi |
+| `GET` | `/reviews/history` | Penilai / Admin | Histori seluruh penilaian; filter `decision`, `reviewer_id`, `from`, `to`, `q` |
 | `GET` | `/master/document-types` | Admin | Daftar jenis dokumen, mendukung `q`, `is_active`, `per_page` |
 | `POST` | `/master/document-types` | Admin | Menambah jenis dokumen |
 | `PUT` | `/master/document-types/{id}` | Admin | Mengubah jenis dokumen |
@@ -343,7 +349,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 2** — Master data jenis dokumen dan pengguna
 - [x] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
 - [x] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
-- [ ] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
+- [x] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
 - [ ] **Tahap 6** — Dashboard beserta cache agregasi
 - [ ] **Tahap 7** — Ekspor laporan Excel dan PDF melalui antrean
 - [ ] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
