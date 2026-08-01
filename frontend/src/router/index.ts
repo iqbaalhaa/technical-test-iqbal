@@ -61,6 +61,18 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['pemohon'], title: 'Ubah Permohonan' },
     },
     {
+      path: '/antrean-penilaian',
+      name: 'reviews.queue',
+      component: () => import('@/views/reviews/ReviewQueueView.vue'),
+      meta: { requiresAuth: true, roles: ['penilai'], title: 'Antrean Penilaian' },
+    },
+    {
+      path: '/histori-penilaian',
+      name: 'reviews.history',
+      component: () => import('@/views/reviews/ReviewHistoryView.vue'),
+      meta: { requiresAuth: true, roles: ['penilai', 'admin'], title: 'Histori Penilaian' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),

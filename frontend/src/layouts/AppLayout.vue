@@ -12,14 +12,18 @@ const leaving = ref(false)
  * Menu disusun dari hak akses yang dikirim server, bukan dari nama peran,
  * sehingga tampilannya otomatis mengikuti kewenangan yang sebenarnya.
  */
-const navigation = computed(() => [
-  { name: 'dashboard', label: 'Dashboard', visible: true },
-  {
-    name: 'applications.index',
-    label: auth.role === 'pemohon' ? 'Permohonan Saya' : 'Permohonan',
-    visible: auth.can('applications.view-own') || auth.can('applications.view-any'),
-  },
-].filter((item) => item.visible))
+const navigation = computed(() =>
+  [
+    { name: 'dashboard', label: 'Dashboard', visible: true },
+    {
+      name: 'applications.index',
+      label: auth.role === 'pemohon' ? 'Permohonan Saya' : 'Permohonan',
+      visible: auth.can('applications.view-own') || auth.can('applications.view-any'),
+    },
+    { name: 'reviews.queue', label: 'Antrean Penilaian', visible: auth.can('reviews.claim') },
+    { name: 'reviews.history', label: 'Histori Penilaian', visible: auth.can('reviews.view-history') },
+  ].filter((item) => item.visible),
+)
 
 async function handleLogout(): Promise<void> {
   leaving.value = true
