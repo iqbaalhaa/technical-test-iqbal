@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
      * pun perlu memilih jenis dokumen saat menyusun permohonan.
      */
     Route::get('references/document-types', [ReferenceController::class, 'documentTypes']);
+    Route::get('references/upload-rules', [ReferenceController::class, 'uploadRules']);
 
     /*
      * Ringkasan dashboard, menyesuaikan peran pengguna yang sedang masuk.
