@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DocumentUploader from '@/components/DocumentUploader.vue'
+import ReviewPanel from '@/components/ReviewPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { applicationApi } from '@/services/applications'
 import { readErrorMessage } from '@/services/http'
@@ -30,6 +31,20 @@ const working = ref(false)
 const currentDocuments = computed(
   () => application.value?.documents?.filter((d) => d.revision_no === application.value?.current_revision) ?? [],
 )
+
+/**
+ * Panel penilaian muncul mengikuti kewenangan yang dikirim server, bukan
+ * ditebak dari peran maupun status, sehingga aturannya tetap hanya ditulis
+ * pada policy di backend.
+ */
+const showReviewPanel = computed(() => {
+  const abilities = application.value?.abilities
+
+  return Boolean(
+    abilities &&
+      (abilities.claim || abilities.comment || abilities.decide || abilities.force_release),
+  )
+})
 
 onMounted(load)
 
@@ -257,13 +272,17 @@ async function downloadPdf(): Promise<void> {
           </section>
         </div>
 
-        <aside class="rounded-xl border border-slate-200 bg-white p-6">
-          <DocumentUploader
-            :application-id="application.id"
-            :documents="currentDocuments"
-            :editable="application.abilities?.manage_documents ?? false"
-            @changed="load"
-          />
+        <aside class="space-y-6">
+          <ReviewPanel v-if="showReviewPanel" :application="application" @changed="load" />
+
+          <div class="rounded-xl border border-slate-200 bg-white p-6">
+            <DocumentUploader
+              :application-id="application.id"
+              :documents="currentDocuments"
+              :editable="application.abilities?.manage_documents ?? false"
+              @changed="load"
+            />
+          </div>
         </aside>
       </div>
 
