@@ -51,6 +51,69 @@ class ApplicationStatusService
     }
 
     /**
+     * Mengambil permohonan dari antrean untuk dinilai.
+     *
+     * Pengambilan dikerjakan sebagai satu pembaruan bersyarat di level SQL,
+     * bukan dengan membaca lalu menulis. Bila dua penilai menekan tombol pada
+     * saat bersamaan, hanya satu pembaruan yang menemukan baris yang cocok,
+     * dan yang lain menerima penolakan alih-alih sama-sama merasa memegang
+     * berkas yang sama.
+     */
+    public function claim(Application $application, User $reviewer): Application
+    {
+        return DB::transaction(function () use ($application, $reviewer): Application {
+            $claimed = Application::query()
+                ->whereKey($application->id)
+                ->where('status', ApplicationStatus::Submitted->value)
+                // Berkas yang belum dipegang siapa pun, atau berkas revisi
+                // yang memang dikembalikan kepada penilai ini.
+                ->where(fn ($query) => $query->whereNull('reviewer_id')->orWhere('reviewer_id', $reviewer->id))
+                ->update([
+                    'status' => ApplicationStatus::UnderReview->value,
+                    'reviewer_id' => $reviewer->id,
+                    'claimed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            if ($claimed === 0) {
+                throw ApplicationStatusException::because(
+                    'Permohonan ini sedang dinilai oleh penilai lain atau sudah tidak berada di antrean.',
+                );
+            }
+
+            $application->refresh();
+
+            $this->logger->record(
+                application: $application,
+                actor: $reviewer,
+                action: LogAction::Claimed,
+                from: ApplicationStatus::Submitted,
+                to: ApplicationStatus::UnderReview,
+            );
+
+            return $application;
+        });
+    }
+
+    /**
+     * Mengembalikan permohonan ke antrean bersama tanpa keputusan.
+     *
+     * Dipakai penilai yang membatalkan pengambilannya, dan oleh administrator
+     * untuk membebaskan berkas yang tertahan pada penilai yang tidak aktif.
+     */
+    public function release(Application $application, User $actor, ?string $note = null): Application
+    {
+        return $this->transition(
+            application: $application,
+            to: ApplicationStatus::Submitted,
+            actor: $actor,
+            action: LogAction::Released,
+            note: $note,
+            attributes: ['reviewer_id' => null, 'claimed_at' => null],
+        );
+    }
+
+    /**
      * Memindahkan permohonan ke status berikutnya.
      *
      * @param  array<string, mixed>  $attributes  Kolom lain yang ikut diperbarui.

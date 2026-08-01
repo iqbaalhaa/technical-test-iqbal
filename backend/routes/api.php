@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterData\DocumentTypeController;
 use App\Http\Controllers\Api\MasterData\UserController;
 use App\Http\Controllers\Api\ReferenceController;
+use App\Http\Controllers\Api\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,6 +50,20 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->name('applications.documents.destroy');
     Route::get('applications/{application}/documents/{document}/download', [ApplicationDocumentController::class, 'download'])
         ->name('applications.documents.download');
+
+    /*
+     * Penilaian permohonan.
+     */
+    Route::post('applications/{application}/claim', [ReviewController::class, 'claim'])
+        ->name('applications.claim');
+    Route::post('applications/{application}/release', [ReviewController::class, 'release'])
+        ->name('applications.release');
+    Route::post('applications/{application}/force-release', [ReviewController::class, 'forceRelease'])
+        ->name('applications.force-release');
+    Route::post('applications/{application}/notes', [ReviewController::class, 'storeNote'])
+        ->name('applications.notes.store');
+    Route::post('applications/{application}/decision', [ReviewController::class, 'decide'])
+        ->name('applications.decision');
 
     /*
      * Master data. Pembatasan memakai hak akses, bukan nama peran, agar

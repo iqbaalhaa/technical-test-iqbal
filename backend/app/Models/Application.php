@@ -63,6 +63,8 @@ class Application extends Model
     }
 
     /**
+     * Penilai yang memegang berkas ini, bila sudah diambil dari antrean.
+     *
      * @return BelongsTo<DocumentType, $this>
      */
     public function documentType(): BelongsTo
@@ -94,6 +96,36 @@ class Application extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(ApplicationLog::class);
+    }
+
+    /**
+     * @return HasMany<ApplicationReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ApplicationReview::class);
+    }
+
+    /**
+     * Permohonan yang menunggu di antrean bersama dan belum dipegang
+     * penilai mana pun.
+     *
+     * @param  Builder<Application>  $query
+     */
+    public function scopeOpenQueue(Builder $query): void
+    {
+        $query->where('status', ApplicationStatus::Submitted->value)->whereNull('reviewer_id');
+    }
+
+    /**
+     * Permohonan yang berada di meja seorang penilai, termasuk berkas yang
+     * dikembalikan untuk revisi dan sedang menunggu perbaikan pemohon.
+     *
+     * @param  Builder<Application>  $query
+     */
+    public function scopeAssignedTo(Builder $query, User $reviewer): void
+    {
+        $query->where('reviewer_id', $reviewer->id);
     }
 
     /**
