@@ -84,16 +84,18 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <AppLayout>
-    <header class="mb-6">
-      <RouterLink :to="{ name: 'applications.index' }" class="text-sm text-slate-500 hover:text-slate-700">
-        &larr; Kembali ke daftar
+  <AppLayout
+    :title="isEditing ? 'Ubah Permohonan' : 'Permohonan Baru'"
+    :description="application?.code ?? 'Susun permohonan sebagai draf, lalu lengkapi dokumennya.'"
+  >
+    <template #actions>
+      <RouterLink
+        :to="{ name: 'applications.index' }"
+        class="mr-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+      >
+        Kembali
       </RouterLink>
-      <h1 class="mt-2 text-2xl font-semibold text-slate-900">
-        {{ isEditing ? 'Ubah Permohonan' : 'Permohonan Baru' }}
-      </h1>
-      <p v-if="application" class="mt-1 font-mono text-sm text-slate-500">{{ application.code }}</p>
-    </header>
+    </template>
 
     <div v-if="loading" class="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500">
       Memuat…

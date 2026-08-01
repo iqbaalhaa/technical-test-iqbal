@@ -65,14 +65,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <AppLayout>
-    <header class="mb-8">
-      <h1 class="text-2xl font-semibold text-slate-900">
-        {{ headings[auth.role ?? '']?.title ?? 'Dashboard' }}
-      </h1>
-      <p class="mt-1 text-sm text-slate-600">{{ headings[auth.role ?? '']?.description }}</p>
-    </header>
-
+  <AppLayout
+    :title="headings[auth.role ?? '']?.title ?? 'Dashboard'"
+    :description="headings[auth.role ?? '']?.description"
+  >
     <p v-if="error" class="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
       {{ error }}
     </p>

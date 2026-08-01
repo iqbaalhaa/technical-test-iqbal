@@ -94,29 +94,23 @@ async function downloadPdf(application: Application): Promise<void> {
 </script>
 
 <template>
-  <AppLayout>
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-semibold text-slate-900">
-          {{ auth.role === 'pemohon' ? 'Permohonan Saya' : 'Seluruh Permohonan' }}
-        </h1>
-        <p class="mt-1 text-sm text-slate-600">
-          {{
-            auth.role === 'pemohon'
-              ? 'Ajukan permohonan dokumen kelayakan dan pantau perkembangannya.'
-              : 'Daftar seluruh permohonan yang tercatat pada sistem.'
-          }}
-        </p>
-      </div>
-
+  <AppLayout
+    :title="auth.role === 'pemohon' ? 'Permohonan Saya' : 'Semua Permohonan'"
+    :description="
+      auth.role === 'pemohon'
+        ? 'Ajukan permohonan dokumen kelayakan dan pantau perkembangannya.'
+        : 'Daftar seluruh permohonan yang tercatat pada sistem.'
+    "
+  >
+    <template #actions>
       <RouterLink
         v-if="auth.can('applications.create')"
         :to="{ name: 'applications.create' }"
-        class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+        class="mr-1 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
       >
         Buat Permohonan
       </RouterLink>
-    </header>
+    </template>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-3">
       <input

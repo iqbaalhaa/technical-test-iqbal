@@ -148,23 +148,19 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <AppLayout>
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-semibold text-slate-900">Master Jenis Dokumen</h1>
-        <p class="mt-1 text-sm text-slate-600">
-          Daftar dokumen kelayakan yang dapat dimohonkan. Hanya yang aktif muncul pada formulir pemohon.
-        </p>
-      </div>
-
+  <AppLayout
+    title="Master Jenis Dokumen"
+    description="Hanya jenis dokumen yang aktif muncul pada formulir permohonan."
+  >
+    <template #actions>
       <button
         type="button"
-        class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+        class="mr-1 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
         @click="openCreate"
       >
-        Tambah Jenis Dokumen
+        Tambah Jenis
       </button>
-    </header>
+    </template>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-3">
       <input
