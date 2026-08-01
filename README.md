@@ -15,6 +15,8 @@ Dibangun sebagai technical test untuk posisi Full Stack Programmer.
 - [Keputusan Desain](#keputusan-desain)
 - [Prasyarat](#prasyarat)
 - [Cara Menjalankan](#cara-menjalankan)
+- [Pengujian](#pengujian)
+- [Antarmuka API](#antarmuka-api)
 - [Konvensi Git](#konvensi-git)
 - [Status Pengerjaan](#status-pengerjaan)
 
@@ -104,6 +106,8 @@ Aplikasi ini memiliki **tiga peran**: dua sesuai spesifikasi, ditambah satu pera
 
 Opsi ketiga yang dipilih. Penambahan ini tidak mengurangi satu pun hak akses yang diminta spesifikasi; kedua peran asli tetap utuh persis seperti yang tertulis.
 
+**Registrasi publik hanya menerbitkan akun Pemohon.** Pemohon adalah pihak eksternal yang mendaftar sendiri, sedangkan Penilai dan Administrator adalah pihak internal instansi yang akunnya diterbitkan Administrator melalui menu master data. Kolom `role` yang dikirim dari sisi klien pada saat registrasi selalu diabaikan, sehingga formulir pendaftaran tidak dapat dijadikan jalan pintas memperoleh kewenangan internal. Perilaku ini diverifikasi oleh pengujian otomatis.
+
 ## Alur Status Permohonan
 
 ```
@@ -174,10 +178,10 @@ Buat basis data kosong pada PostgreSQL:
 CREATE DATABASE technical_test_iqbal;
 ```
 
-Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` pada berkas `.env` dengan kredensial PostgreSQL Anda, lalu jalankan migrasi:
+Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` pada berkas `.env` dengan kredensial PostgreSQL Anda, lalu jalankan migrasi beserta data awalnya:
 
 ```bash
-php artisan migrate
+php artisan migrate --seed
 ```
 
 Jalankan server pengembangan:
@@ -187,6 +191,16 @@ php artisan serve
 ```
 
 API tersedia pada `http://localhost:8000`.
+
+### Akun Bawaan
+
+Seeder menyiapkan satu akun untuk tiap peran. Seluruhnya memakai kata sandi `password123`.
+
+| Peran | Surel |
+| --- | --- |
+| Administrator | `admin@persetujuan-dokumen.test` |
+| Penilai Dokumen | `penilai@persetujuan-dokumen.test` |
+| Pemohon Dokumen | `pemohon@persetujuan-dokumen.test` |
 
 ### 2. Frontend
 
@@ -199,6 +213,37 @@ pnpm dev
 ```
 
 Antarmuka tersedia pada `http://localhost:5173`.
+
+## Pengujian
+
+Pengujian berjalan pada basis data PostgreSQL terpisah agar data pengembangan tidak ikut terhapus. Buat sekali saja:
+
+```sql
+CREATE DATABASE technical_test_iqbal_testing;
+```
+
+Lalu jalankan dari direktori `backend`:
+
+```bash
+php artisan test
+```
+
+Pemeriksaan gaya penulisan kode:
+
+```bash
+./vendor/bin/pint --test
+```
+
+## Antarmuka API
+
+Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `Authorization: Bearer <token>`.
+
+| Metode | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| `POST` | `/auth/register` | Publik | Mendaftarkan pemohon baru, mengembalikan token |
+| `POST` | `/auth/login` | Publik | Memeriksa kredensial, mengembalikan token |
+| `GET` | `/auth/me` | Token | Data pengguna aktif beserta peran dan hak aksesnya |
+| `POST` | `/auth/logout` | Token | Mencabut token yang sedang dipakai |
 
 ## Konvensi Git
 
@@ -232,7 +277,7 @@ chore: pasang paket spatie laravel permission
 Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 
 - [x] **Tahap 0** — Fondasi proyek: pemasangan paket, struktur direktori, konfigurasi lingkungan
-- [ ] **Tahap 1** — Autentikasi Sanctum dan hak akses tiga peran
+- [x] **Tahap 1** — Autentikasi Sanctum dan hak akses tiga peran
 - [ ] **Tahap 2** — Master data jenis dokumen dan pengguna
 - [ ] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
 - [ ] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
