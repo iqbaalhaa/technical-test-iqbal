@@ -18,7 +18,9 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $role = $this->primaryRole();
+        // Peran dibaca dari relasi yang sudah dimuat pemanggilnya, sehingga
+        // menampilkan sebuah daftar tidak memicu satu kueri per baris.
+        $role = $this->relationLoaded('roles') ? $this->primaryRole() : null;
 
         return [
             'id' => $this->id,
@@ -28,7 +30,14 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'role' => $role?->value,
             'role_label' => $role?->label(),
-            'permissions' => $this->getAllPermissions()->pluck('name')->values(),
+            // Daftar hak akses hanya disertakan bila relasinya memang sudah
+            // dimuat. Tanpa penjagaan ini, menampilkan satu halaman berisi
+            // lima belas pengguna diam-diam menghasilkan puluhan kueri
+            // tambahan hanya untuk kolom yang tidak dipakai layar daftar.
+            'permissions' => $this->when(
+                $this->relationLoaded('roles') && $this->relationLoaded('permissions'),
+                fn () => $this->getAllPermissions()->pluck('name')->values(),
+            ),
             'created_at' => $this->created_at,
         ];
     }
