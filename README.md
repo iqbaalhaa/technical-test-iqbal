@@ -150,6 +150,8 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Berkas dinilai dari isinya, bukan dari namanya.** Aturan validasi memeriksa jenis berkas yang sesungguhnya, sehingga mengganti ekstensi pada nama tidak dapat dipakai untuk menyelundupkan jenis berkas yang tidak diizinkan. Sebagai pelengkap, nama tampilan berkas diselaraskan dengan jenis isinya agar dokumen tidak pernah terunduh memakai ekstensi yang menyesatkan.
 
+**Pemberitahuan hanya dikirim kepada pihak yang perlu bertindak.** Keputusan penilaian ditujukan kepada pemohon, sedangkan perbaikan yang dikirim ulang ditujukan kepada penilai yang menangani berkas itu saja — bukan disiarkan ke seluruh penilai. Pengiriman pertama ke antrean bersama sengaja tidak menghasilkan pemberitahuan, sebab berkasnya sudah terlihat pada antrean. Pelaku perubahan tidak pernah diberi tahu atas tindakannya sendiri. Pengiriman dilakukan setelah transaksi basis data berhasil disimpan, agar tidak ada pesan yang terlanjur terkirim untuk perubahan yang ternyata dibatalkan.
+
 **Log audit bersifat hanya-tambah.** Baris pada tabel log tidak pernah diperbarui maupun dihapus. Tabel inilah yang tumbuh paling cepat, sehingga desain indeksnya diperhatikan sejak awal.
 
 **Riwayat dibaca dengan jumlah kueri tetap.** Pengelompokan dokumen dan catatan per revisi dikerjakan di memori setelah dua kueri, bukan dengan mengueri ulang untuk tiap revisi. Ada pengujian yang menghitung jumlah kueri pada permohonan dengan tujuh revisi untuk memastikan angkanya tidak ikut bertambah.
@@ -208,6 +210,16 @@ php artisan serve
 
 API tersedia pada `http://localhost:8000`.
 
+### Menjalankan Antrean
+
+Pemberitahuan diproses melalui antrean, sehingga perlu satu proses pekerja pada terminal terpisah:
+
+```bash
+php artisan queue:work
+```
+
+Tanpa proses ini aplikasi tetap berjalan normal, hanya saja pemberitahuan menumpuk di tabel `jobs` dan tidak pernah sampai ke penerimanya.
+
 ### Akun Bawaan
 
 Seeder menyiapkan satu akun untuk tiap peran. Seluruhnya memakai kata sandi `password123`.
@@ -265,6 +277,9 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `POST` | `/auth/logout` | Token | Mencabut token yang sedang dipakai |
 | `GET` | `/references/document-types` | Token | Jenis dokumen aktif, untuk mengisi formulir permohonan |
 | `GET` | `/dashboard` | Token | Ringkasan dashboard; bentuknya menyesuaikan peran pengguna |
+| `GET` | `/notifications` | Token | Kotak masuk pemberitahuan; filter `unread` |
+| `POST` | `/notifications/{id}/read` | Token | Menandai satu pemberitahuan telah dibaca |
+| `POST` | `/notifications/read-all` | Token | Menandai seluruh pemberitahuan telah dibaca |
 | `GET` | `/applications` | Token | Daftar permohonan; pemohon melihat miliknya, penilai melihat seluruhnya |
 | `POST` | `/applications` | Pemohon | Membuat permohonan baru berstatus draf |
 | `GET` | `/applications/{id}` | Pemilik / Penilai | Detail permohonan beserta dokumennya |
