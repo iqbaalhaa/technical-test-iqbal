@@ -255,6 +255,17 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `POST` | `/auth/login` | Publik | Memeriksa kredensial, mengembalikan token |
 | `GET` | `/auth/me` | Token | Data pengguna aktif beserta peran dan hak aksesnya |
 | `POST` | `/auth/logout` | Token | Mencabut token yang sedang dipakai |
+| `GET` | `/references/document-types` | Token | Jenis dokumen aktif, untuk mengisi formulir permohonan |
+| `GET` | `/master/document-types` | Admin | Daftar jenis dokumen, mendukung `q`, `is_active`, `per_page` |
+| `POST` | `/master/document-types` | Admin | Menambah jenis dokumen |
+| `PUT` | `/master/document-types/{id}` | Admin | Mengubah jenis dokumen |
+| `DELETE` | `/master/document-types/{id}` | Admin | Menghapus jenis dokumen |
+| `GET` | `/master/users` | Admin | Daftar pengguna, mendukung `role`, `q`, `per_page` |
+| `POST` | `/master/users` | Admin | Menerbitkan akun baru beserta perannya |
+| `PUT` | `/master/users/{id}` | Admin | Mengubah data dan peran pengguna |
+| `DELETE` | `/master/users/{id}` | Admin | Menghapus akun pengguna |
+
+Kolom **Akses** bernilai Admin berarti dibatasi hak akses `users.manage` atau `document-types.manage`, bukan nama peran. Kewenangan dapat dipindahkan antar peran tanpa menyentuh berkas rute.
 
 ## Konvensi Git
 
@@ -289,7 +300,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 
 - [x] **Tahap 0** — Fondasi proyek: pemasangan paket, struktur direktori, konfigurasi lingkungan
 - [x] **Tahap 1** — Autentikasi Sanctum dan hak akses tiga peran
-- [ ] **Tahap 2** — Master data jenis dokumen dan pengguna
+- [x] **Tahap 2** — Master data jenis dokumen dan pengguna
 - [ ] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
 - [ ] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
 - [ ] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
