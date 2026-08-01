@@ -53,6 +53,14 @@ technical-test-iqbal/
 │       ├── Policies/         Aturan otorisasi per aksi
 │       └── Services/         Logika bisnis, termasuk transisi status permohonan
 └── frontend/         Vue 3 — antarmuka pengguna
+    └── src/
+        ├── components/       Komponen kecil yang dipakai ulang
+        ├── layouts/          Kerangka tampilan aplikasi
+        ├── router/           Definisi rute beserta penjaganya
+        ├── services/         Satu-satunya lapisan yang memanggil API
+        ├── stores/           Status aplikasi dengan Pinia
+        ├── types/            Tipe data yang sejalan dengan balasan API
+        └── views/            Halaman per rute
 ```
 
 Pemisahan ini disengaja: **controller tidak memuat logika bisnis, model tidak memuat aturan otorisasi.** Seluruh perubahan status permohonan hanya boleh melewati satu service terpusat, sehingga pencatatan riwayat dan pengiriman notifikasi tidak mungkin terlewat pada salah satu jalur.
@@ -209,10 +217,13 @@ Pada terminal terpisah:
 ```bash
 cd frontend
 pnpm install
+cp .env.example .env
 pnpm dev
 ```
 
-Antarmuka tersedia pada `http://localhost:5173`.
+Antarmuka tersedia pada `http://localhost:5173`. Berkas `.env` hanya memuat alamat API; bila tidak dibuat, aplikasi memakai `http://localhost:8000/api` sebagai nilai bawaan.
+
+Masuklah memakai salah satu akun bawaan di atas. Tampilan akan menyesuaikan peran akun yang dipakai.
 
 ## Pengujian
 
@@ -285,7 +296,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [ ] **Tahap 6** — Dashboard beserta cache agregasi
 - [ ] **Tahap 7** — Ekspor laporan Excel dan PDF melalui antrean
 - [ ] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
-- [ ] **Tahap 9** — Fondasi frontend dan autentikasi
+- [x] **Tahap 9** — Fondasi frontend dan autentikasi
 - [ ] **Tahap 10** — Antarmuka modul pemohon
 - [ ] **Tahap 11** — Antarmuka modul penilai dan dashboard grafik
 - [ ] **Tahap 12** — Antarmuka modul administrator
