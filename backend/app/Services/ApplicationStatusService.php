@@ -15,12 +15,16 @@ use Illuminate\Support\Facades\DB;
  * Satu-satunya pintu perubahan status permohonan.
  *
  * Tidak ada controller maupun model yang boleh menulis kolom status secara
- * langsung. Dengan demikian setiap perpindahan dijamin diperiksa keabsahannya
- * dan selalu meninggalkan jejak pada log audit.
+ * langsung. Dengan demikian setiap perpindahan dijamin diperiksa keabsahannya,
+ * selalu meninggalkan jejak pada log audit, dan selalu memberi tahu pihak
+ * yang berkepentingan.
  */
 class ApplicationStatusService
 {
-    public function __construct(private readonly ApplicationAuditLogger $logger) {}
+    public function __construct(
+        private readonly ApplicationAuditLogger $logger,
+        private readonly ApplicationNotifier $notifier,
+    ) {}
 
     /**
      * Mengirim permohonan ke antrean penilaian.
@@ -134,7 +138,7 @@ class ApplicationStatusService
             throw ApplicationStatusException::invalidTransition($from, $to);
         }
 
-        return DB::transaction(function () use ($application, $from, $to, $actor, $action, $note, $attributes): Application {
+        $application = DB::transaction(function () use ($application, $from, $to, $actor, $action, $note, $attributes): Application {
             $application->fill([...$attributes, 'status' => $to])->save();
 
             $this->logger->record(
@@ -148,5 +152,12 @@ class ApplicationStatusService
 
             return $application;
         });
+
+        // Pemberitahuan dikirim setelah transaksi berhasil disimpan, agar
+        // tidak ada pesan yang terlanjur terkirim untuk perubahan yang
+        // ternyata dibatalkan.
+        $this->notifier->statusChanged($application, $to, $actor, $note);
+
+        return $application;
     }
 }

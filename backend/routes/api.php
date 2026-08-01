@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\MasterData\DocumentTypeController;
 use App\Http\Controllers\Api\MasterData\UserController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ReviewController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +42,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
      * Ringkasan dashboard, menyesuaikan peran pengguna yang sedang masuk.
      */
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    /*
+     * Kotak masuk pemberitahuan milik pengguna yang sedang masuk.
+     */
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+        ->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+        ->name('notifications.read');
 
     /*
      * Permohonan dokumen. Pembatasan siapa boleh melakukan apa ditentukan
