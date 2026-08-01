@@ -12,6 +12,7 @@ use App\Models\DocumentType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Pengelolaan master data jenis dokumen. Seluruh aksi di sini hanya dapat
@@ -60,8 +61,20 @@ class DocumentTypeController extends Controller
         ]);
     }
 
+    /**
+     * Jenis dokumen yang sudah pernah dipakai tidak boleh dihapus, sebab
+     * permohonan lama merujuk padanya dan riwayatnya harus tetap dapat
+     * ditelusuri. Pemeriksaan dilakukan lebih dahulu agar pengguna menerima
+     * penjelasan, bukan galat batasan basis data.
+     */
     public function destroy(DocumentType $documentType): JsonResponse
     {
+        if ($documentType->applications()->exists()) {
+            throw ValidationException::withMessages([
+                'document_type' => 'Jenis dokumen ini sudah dipakai permohonan sehingga tidak dapat dihapus. Nonaktifkan saja agar tidak lagi dapat dipilih.',
+            ]);
+        }
+
         $documentType->delete();
 
         return response()->json(['message' => 'Jenis dokumen berhasil dihapus.']);
