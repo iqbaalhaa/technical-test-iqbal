@@ -1,37 +1,28 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import AppIcon from '@/components/AppIcon.vue'
+import AppSidebar from '@/layouts/AppSidebar.vue'
+import NotificationBell from '@/components/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notifications'
+
+defineProps<{ title: string; description?: string }>()
 
 const auth = useAuthStore()
+const notifications = useNotificationStore()
 const router = useRouter()
-const leaving = ref(false)
 
-/**
- * Menu disusun dari hak akses yang dikirim server, bukan dari nama peran,
- * sehingga tampilannya otomatis mengikuti kewenangan yang sebenarnya.
- */
-const navigation = computed(() =>
-  [
-    { name: 'dashboard', label: 'Dashboard', visible: true },
-    {
-      name: 'applications.index',
-      label: auth.role === 'pemohon' ? 'Permohonan Saya' : 'Permohonan',
-      visible: auth.can('applications.view-own') || auth.can('applications.view-any'),
-    },
-    { name: 'reviews.queue', label: 'Antrean Penilaian', visible: auth.can('reviews.claim') },
-    { name: 'reviews.history', label: 'Histori Penilaian', visible: auth.can('reviews.view-history') },
-    { name: 'master.users', label: 'Pengguna', visible: auth.can('users.manage') },
-    { name: 'master.document-types', label: 'Jenis Dokumen', visible: auth.can('document-types.manage') },
-  ].filter((item) => item.visible),
-)
+const sidebarOpen = ref(false)
+const leaving = ref(false)
 
 async function handleLogout(): Promise<void> {
   leaving.value = true
 
   try {
     await auth.logout()
+    notifications.reset()
     await router.push({ name: 'login' })
   } finally {
     leaving.value = false
@@ -40,55 +31,54 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-  <div class="min-h-screen">
-    <header class="border-b border-slate-200 bg-white">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-4">
-        <RouterLink :to="{ name: 'dashboard' }" class="flex items-center gap-3">
-          <div
-            class="flex size-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white"
-            aria-hidden="true"
-          >
-            SI
-          </div>
-          <div>
-            <p class="text-sm font-semibold text-slate-900">SI Persetujuan Dokumen</p>
-            <p class="text-xs text-slate-500">{{ auth.user?.role_label ?? '—' }}</p>
-          </div>
-        </RouterLink>
+  <div class="min-h-screen bg-slate-50">
+    <AppSidebar :open="sidebarOpen" @close="sidebarOpen = false" />
 
-        <nav class="order-3 flex w-full gap-1 sm:order-none sm:w-auto sm:ml-6">
-          <RouterLink
-            v-for="item in navigation"
-            :key="item.name"
-            :to="{ name: item.name }"
-            class="rounded-lg px-3 py-2 text-sm font-medium transition"
-            active-class="bg-indigo-50 text-indigo-700"
-            exact-active-class="bg-indigo-50 text-indigo-700"
-          >
-            {{ item.label }}
-          </RouterLink>
-        </nav>
-
-        <div class="ml-auto flex items-center gap-4">
-          <div class="hidden text-right sm:block">
-            <p class="text-sm font-medium text-slate-900">{{ auth.user?.name }}</p>
-            <p class="text-xs text-slate-500">{{ auth.user?.email }}</p>
-          </div>
-
+    <!-- Isi halaman digeser selebar sidebar hanya pada layar lebar; pada layar
+         sempit sidebar menutupi halaman dan dibuka lewat tombol menu. -->
+    <div class="lg:pl-64">
+      <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div class="flex items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
-            class="rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
-            :disabled="leaving"
-            @click="handleLogout"
+            class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 lg:hidden"
+            aria-label="Buka menu"
+            @click="sidebarOpen = true"
           >
-            {{ leaving ? 'Keluar…' : 'Keluar' }}
+            <AppIcon name="menu" :size="20" />
           </button>
-        </div>
-      </div>
-    </header>
 
-    <main class="mx-auto max-w-6xl px-6 py-8">
-      <slot />
-    </main>
+          <div class="min-w-0 flex-1">
+            <h1 class="truncate text-base font-semibold text-slate-900 sm:text-lg">{{ title }}</h1>
+            <p v-if="description" class="hidden truncate text-sm text-slate-500 sm:block">
+              {{ description }}
+            </p>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-1">
+            <slot name="actions" />
+
+            <NotificationBell />
+
+            <button
+              type="button"
+              class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-rose-600 disabled:opacity-50"
+              :disabled="leaving"
+              aria-label="Keluar"
+              title="Keluar"
+              @click="handleLogout"
+            >
+              <AppIcon name="logout" :size="20" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="px-4 py-6 sm:px-6 lg:py-8">
+        <div class="mx-auto max-w-6xl">
+          <slot />
+        </div>
+      </main>
+    </div>
   </div>
 </template>
