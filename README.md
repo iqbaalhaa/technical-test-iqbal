@@ -15,6 +15,7 @@ Dibangun sebagai technical test untuk posisi Full Stack Programmer.
 - [Keputusan Desain](#keputusan-desain)
 - [Prasyarat](#prasyarat)
 - [Cara Menjalankan](#cara-menjalankan)
+- [Performa dan Data Uji](#performa-dan-data-uji)
 - [Pengujian](#pengujian)
 - [Antarmuka API](#antarmuka-api)
 - [Konvensi Git](#konvensi-git)
@@ -249,6 +250,70 @@ Antarmuka tersedia pada `http://localhost:5173`. Berkas `.env` hanya memuat alam
 
 Masuklah memakai salah satu akun bawaan di atas. Tampilan akan menyesuaikan peran akun yang dipakai.
 
+## Performa dan Data Uji
+
+Soal menetapkan jumlah data 10.000 permohonan, 1.000 pemohon, dan 1.000 penilai. Seeder terpisah disediakan untuk menanamnya:
+
+```bash
+php artisan db:seed --class=PerformanceDatasetSeeder
+```
+
+Seeder ini sengaja **tidak** ikut dipanggil `db:seed` biasa agar penyiapan awal tetap cepat. Waktu tanamnya sekitar **21 detik**, menghasilkan:
+
+| Tabel | Baris |
+| --- | --- |
+| `users` | 2.003 |
+| `applications` | 10.000 |
+| `application_documents` | 22.959 |
+| `application_logs` | 32.683 |
+| `application_reviews` | 6.463 |
+
+Seluruh baris ditulis dengan penyisipan massal bertahap. Membuat 10.000 model Eloquent satu per satu berarti 10.000 perjalanan ke basis data; cara ini cukup beberapa puluh perintah `INSERT`. Kata sandi juga di-hash sekali lalu dipakai ulang — meng-hash 2.000 kata sandi dengan bcrypt justru menghabiskan waktu terlama dari seluruh proses.
+
+### Indeks yang Ditambahkan
+
+Dipilih berdasarkan pengukuran, bukan dugaan. Angka di bawah diambil pada 10.000 permohonan.
+
+| Perbaikan | Sebelum | Sesudah |
+| --- | --- | --- |
+| Pencarian nomor permohonan (`ILIKE '%…%'`) | 10,4 ms — pemindaian seluruh tabel | **0,15 ms** — penelusuran indeks trigram |
+| Antrean penilai | biaya rencana 606 | **biaya rencana 27** — indeks parsial 48 kB |
+
+Indeks trigram memerlukan ekstensi `pg_trgm`. Bila pengguna basis data tidak berwenang mengaktifkannya, migrasi **tetap berhasil**: indeksnya dilewati dan aplikasi berjalan normal, hanya pencariannya lebih lambat pada data yang sangat besar.
+
+### Penomoran Halaman
+
+Daftar permohonan dan histori penilaian menerima parameter `mode=cursor`:
+
+| | Halaman 1 | Halaman 200 | Halaman 660 |
+| --- | --- | --- | --- |
+| `OFFSET` (bawaan) | 0,78 ms | 0,95 ms | 3,53 ms |
+| Keyset (`mode=cursor`) | 0,71 ms | 0,97 ms | **0,83 ms** |
+
+Pada halaman 660, `OFFSET` membuat PostgreSQL membaca 9.915 baris hanya untuk mengembalikan 15, dan bebannya tumbuh sebanding kedalaman halaman. Keyset menyaring berdasarkan kunci baris terakhir sehingga waktunya tetap. Mode bawaan tetap `OFFSET` karena antarmuka membutuhkan nomor halaman dan jumlah total.
+
+### Waktu Respons API
+
+Diukur pada 10.000 permohonan, server pengembangan bawaan PHP.
+
+| Endpoint | Waktu |
+| --- | --- |
+| `GET /up` (dasar kerangka) | 54 ms |
+| Daftar permohonan, 15 baris | 255 ms |
+| Daftar permohonan, 100 baris | 565 ms |
+| Daftar halaman 300 | 249 ms |
+| Pencarian nomor permohonan | 191 ms |
+| Dashboard | 143–148 ms |
+| Detail permohonan | 197 ms |
+
+Dua catatan penting tentang angka-angka ini:
+
+**Xdebug melipatgandakan seluruh pengukuran sekitar enam kali.** Pada mesin pengembangan dengan Xdebug aktif, daftar 100 baris terukur 2.405 ms; dengan Xdebug dimatikan dan OPcache aktif, angkanya 565 ms. Bila Anda mengukur sendiri, pastikan memeriksa `php -m | grep xdebug` lebih dahulu.
+
+**Otorisasi per baris dipanggil langsung ke policy, bukan lewat `$user->can()`.** Daftar memeriksa empat kewenangan untuk setiap barisnya. Pengukuran 400 pemeriksaan menunjukkan jalur `Gate` memakan 101 ms sedangkan pemanggilan policy langsung hanya 5 ms, sebab `Gate` membangun ulang policy dan menelusuri kait `before`/`after` pada setiap pemanggilan. Aturannya tetap hanya ditulis di satu tempat; yang dilewati hanyalah lapisan penyelesaiannya.
+
+Sekitar 150 ms dari setiap angka di atas adalah biaya tetap server pengembangan bawaan PHP yang melayani satu permintaan pada satu waktu. Di belakang PHP-FPM dengan OPcache, biaya itu jauh lebih kecil.
+
 ## Pengujian
 
 Pengujian berjalan pada basis data PostgreSQL terpisah agar data pengembangan tidak ikut terhapus. Buat sekali saja:
@@ -284,7 +349,7 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `GET` | `/notifications` | Token | Kotak masuk pemberitahuan; filter `unread` |
 | `POST` | `/notifications/{id}/read` | Token | Menandai satu pemberitahuan telah dibaca |
 | `POST` | `/notifications/read-all` | Token | Menandai seluruh pemberitahuan telah dibaca |
-| `GET` | `/applications` | Token | Daftar permohonan; pemohon melihat miliknya, penilai melihat seluruhnya |
+| `GET` | `/applications` | Token | Daftar permohonan; pemohon melihat miliknya, penilai melihat seluruhnya. Filter `status`, `document_type_id`, `q`, `from`, `to`, `queue`; `mode=cursor` untuk keyset |
 | `POST` | `/applications` | Pemohon | Membuat permohonan baru berstatus draf |
 | `GET` | `/applications/{id}` | Pemilik / Penilai | Detail permohonan beserta dokumennya |
 | `PUT` | `/applications/{id}` | Pemilik | Mengubah permohonan, hanya saat draf atau perlu revisi |
@@ -381,7 +446,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
 - [x] **Tahap 6** — Dashboard beserta cache agregasi
 - [x] **Tahap 7** — Pemberitahuan berantrean, ekspor Excel, dan cetak PDF
-- [ ] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
+- [x] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
 - [x] **Tahap 9** — Fondasi frontend dan autentikasi
 - [ ] **Tahap 10** — Antarmuka modul pemohon
 - [ ] **Tahap 11** — Antarmuka modul penilai dan dashboard grafik
