@@ -149,6 +149,8 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Dokumen disimpan pada disk privat.** Berkas permohonan tidak dapat diakses melalui URL publik. Pengunduhan hanya dilayani lewat endpoint yang lebih dahulu memeriksa hak akses pengguna. Nama berkas di server dibuat acak, sedangkan nama asli hanya dicatat di basis data, sehingga nama kiriman pengguna tidak pernah ikut menentukan lokasi penyimpanan.
 
+**Aturan unggahan hanya ditulis di satu tempat.** Frontend memeriksa format dan ukuran berkas sebelum mengirimnya agar pengguna tidak perlu menunggu unggahan besar hanya untuk ditolak. Aturannya diambil dari endpoint `/references/upload-rules`, bukan disalin ke sisi klien, sehingga keduanya mustahil berbeda. Pemeriksaan di server tetap menjadi penentu.
+
 **Berkas dinilai dari isinya, bukan dari namanya.** Aturan validasi memeriksa jenis berkas yang sesungguhnya, sehingga mengganti ekstensi pada nama tidak dapat dipakai untuk menyelundupkan jenis berkas yang tidak diizinkan. Sebagai pelengkap, nama tampilan berkas diselaraskan dengan jenis isinya agar dokumen tidak pernah terunduh memakai ekstensi yang menyesatkan.
 
 **Pemberitahuan hanya dikirim kepada pihak yang perlu bertindak.** Keputusan penilaian ditujukan kepada pemohon, sedangkan perbaikan yang dikirim ulang ditujukan kepada penilai yang menangani berkas itu saja — bukan disiarkan ke seluruh penilai. Pengiriman pertama ke antrean bersama sengaja tidak menghasilkan pemberitahuan, sebab berkasnya sudah terlihat pada antrean. Pelaku perubahan tidak pernah diberi tahu atas tindakannya sendiri. Pengiriman dilakukan setelah transaksi basis data berhasil disimpan, agar tidak ada pesan yang terlanjur terkirim untuk perubahan yang ternyata dibatalkan.
@@ -258,7 +260,7 @@ Soal menetapkan jumlah data 10.000 permohonan, 1.000 pemohon, dan 1.000 penilai.
 php artisan db:seed --class=PerformanceDatasetSeeder
 ```
 
-Seeder ini sengaja **tidak** ikut dipanggil `db:seed` biasa agar penyiapan awal tetap cepat. Waktu tanamnya sekitar **21 detik**, menghasilkan:
+Seeder ini sengaja **tidak** ikut dipanggil `db:seed` biasa agar penyiapan awal tetap cepat. Sebagian data dilekatkan pada akun bawaan, sehingga masuk sebagai `pemohon@` atau `penilai@` langsung memperlihatkan halaman yang berisi. Waktu tanamnya sekitar **21 detik**, menghasilkan:
 
 | Tabel | Baris |
 | --- | --- |
@@ -345,6 +347,7 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `GET` | `/auth/me` | Token | Data pengguna aktif beserta peran dan hak aksesnya |
 | `POST` | `/auth/logout` | Token | Mencabut token yang sedang dipakai |
 | `GET` | `/references/document-types` | Token | Jenis dokumen aktif, untuk mengisi formulir permohonan |
+| `GET` | `/references/upload-rules` | Token | Batas ukuran, jumlah, dan format berkas yang diterima |
 | `GET` | `/dashboard` | Token | Ringkasan dashboard; bentuknya menyesuaikan peran pengguna |
 | `GET` | `/notifications` | Token | Kotak masuk pemberitahuan; filter `unread` |
 | `POST` | `/notifications/{id}/read` | Token | Menandai satu pemberitahuan telah dibaca |
@@ -448,7 +451,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 7** — Pemberitahuan berantrean, ekspor Excel, dan cetak PDF
 - [x] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
 - [x] **Tahap 9** — Fondasi frontend dan autentikasi
-- [ ] **Tahap 10** — Antarmuka modul pemohon
+- [x] **Tahap 10** — Antarmuka modul pemohon
 - [ ] **Tahap 11** — Antarmuka modul penilai dan dashboard grafik
 - [ ] **Tahap 12** — Antarmuka modul administrator
 - [ ] **Tahap 13** — Pengujian, Docker, CI/CD, dan dokumentasi akhir
