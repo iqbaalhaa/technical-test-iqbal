@@ -13,9 +13,14 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => user.value !== null)
   const role = computed<UserRole | null>(() => user.value?.role ?? null)
 
-  /** Memeriksa kepemilikan sebuah hak akses. */
+  /**
+   * Memeriksa kepemilikan sebuah hak akses.
+   *
+   * Daftar hak akses hanya disertakan pada balasan yang memang memuatnya,
+   * sehingga ketiadaannya diperlakukan sebagai tidak berwenang.
+   */
   function can(permission: string): boolean {
-    return user.value?.permissions.includes(permission) ?? false
+    return user.value?.permissions?.includes(permission) ?? false
   }
 
   function setSession(nextToken: string, nextUser: User): void {
