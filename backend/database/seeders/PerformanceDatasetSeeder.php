@@ -59,7 +59,16 @@ class PerformanceDatasetSeeder extends Seeder
 
     public function run(): void
     {
-        $this->command?->info('Menyiapkan data uji berskala penuh. Proses ini memakan waktu beberapa menit.');
+        // Seeder ini menulis akun dengan alamat surel yang tetap, sehingga
+        // menjalankannya dua kali akan bentrok. Lebih baik berhenti dengan
+        // penjelasan daripada menampilkan galat basis data.
+        if (DB::table('users')->where('email', 'like', 'pemohon0%@contoh.test')->exists()) {
+            $this->command?->warn('Data uji sudah ada. Jalankan `php artisan migrate:fresh --seed` lebih dahulu bila ingin menanamnya ulang.');
+
+            return;
+        }
+
+        $this->command?->info('Menyiapkan data uji berskala penuh. Proses ini memakan waktu sekitar dua puluh detik.');
 
         $this->call([RolePermissionSeeder::class, DocumentTypeSeeder::class]);
 
@@ -67,6 +76,7 @@ class PerformanceDatasetSeeder extends Seeder
         $reviewerIds = $this->seedUsers(UserRole::Penilai, self::REVIEWERS, 'penilai');
 
         $this->seedApplications($applicantIds, $reviewerIds);
+        $this->attachSampleToDefaultAccounts();
 
         $this->command?->info('Selesai.');
     }
@@ -239,6 +249,39 @@ class PerformanceDatasetSeeder extends Seeder
         // Urutan id diisi manual, sehingga penghitung sekuensnya perlu
         // disetel ulang agar penyisipan berikutnya tidak bentrok.
         DB::statement("SELECT setval(pg_get_serial_sequence('applications', 'id'), (SELECT MAX(id) FROM applications))");
+    }
+
+    /**
+     * Memindahkan sebagian permohonan kepada akun bawaan.
+     *
+     * Tanpa langkah ini, akun demo yang dicantumkan pada README justru
+     * membuka halaman yang kosong, sementara seluruh data melekat pada
+     * seribu akun buatan yang kata sandinya tidak dipublikasikan.
+     */
+    private function attachSampleToDefaultAccounts(): void
+    {
+        $this->command?->getOutput()->writeln('  Melekatkan sebagian data pada akun bawaan…');
+
+        $applicant = DB::table('users')->where('email', 'pemohon@persetujuan-dokumen.test')->value('id');
+        $reviewer = DB::table('users')->where('email', 'penilai@persetujuan-dokumen.test')->value('id');
+
+        if ($applicant !== null) {
+            $ids = DB::table('applications')->inRandomOrder()->limit(24)->pluck('id');
+
+            DB::table('applications')->whereIn('id', $ids)->update(['applicant_id' => $applicant]);
+            DB::table('application_documents')->whereIn('application_id', $ids)->update(['uploaded_by' => $applicant]);
+            DB::table('application_logs')
+                ->whereIn('application_id', $ids)
+                ->whereIn('action', [LogAction::Created->value, LogAction::Submitted->value])
+                ->update(['actor_id' => $applicant]);
+        }
+
+        if ($reviewer !== null) {
+            $ids = DB::table('applications')->whereNotNull('reviewer_id')->inRandomOrder()->limit(30)->pluck('id');
+
+            DB::table('applications')->whereIn('id', $ids)->update(['reviewer_id' => $reviewer]);
+            DB::table('application_reviews')->whereIn('application_id', $ids)->update(['reviewer_id' => $reviewer]);
+        }
     }
 
     private function decisionFor(ApplicationStatus $status): ?ReviewDecision
