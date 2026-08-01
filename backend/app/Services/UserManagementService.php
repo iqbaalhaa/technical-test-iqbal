@@ -71,6 +71,14 @@ class UserManagementService
             ]);
         }
 
+        // Permohonan beserta riwayatnya adalah dokumen resmi yang harus tetap
+        // dapat ditelusuri, sehingga pemiliknya tidak boleh ikut terhapus.
+        if ($user->applications()->exists()) {
+            throw ValidationException::withMessages([
+                'user' => 'Pengguna ini masih memiliki permohonan sehingga tidak dapat dihapus.',
+            ]);
+        }
+
         $user->delete();
     }
 

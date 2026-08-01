@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\Permission;
+use App\Http\Controllers\Api\ApplicationController;
+use App\Http\Controllers\Api\ApplicationDocumentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterData\DocumentTypeController;
 use App\Http\Controllers\Api\MasterData\UserController;
@@ -31,6 +33,22 @@ Route::middleware('auth:sanctum')->group(function (): void {
      * pun perlu memilih jenis dokumen saat menyusun permohonan.
      */
     Route::get('references/document-types', [ReferenceController::class, 'documentTypes']);
+
+    /*
+     * Permohonan dokumen. Pembatasan siapa boleh melakukan apa ditentukan
+     * ApplicationPolicy, sebab aturannya bergantung pada kepemilikan berkas
+     * dan status permohonan, bukan sekadar peran pengguna.
+     */
+    Route::apiResource('applications', ApplicationController::class);
+    Route::post('applications/{application}/submit', [ApplicationController::class, 'submit'])
+        ->name('applications.submit');
+
+    Route::post('applications/{application}/documents', [ApplicationDocumentController::class, 'store'])
+        ->name('applications.documents.store');
+    Route::delete('applications/{application}/documents/{document}', [ApplicationDocumentController::class, 'destroy'])
+        ->name('applications.documents.destroy');
+    Route::get('applications/{application}/documents/{document}/download', [ApplicationDocumentController::class, 'download'])
+        ->name('applications.documents.download');
 
     /*
      * Master data. Pembatasan memakai hak akses, bukan nama peran, agar

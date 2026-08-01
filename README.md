@@ -146,7 +146,9 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Permohonan yang direvisi kembali ke penilai yang sama.** Penilai tersebutlah yang menulis catatan revisinya dan paling memahami konteksnya. Melemparnya kembali ke antrean umum berarti penilai lain harus membaca ulang seluruh berkas dari awal.
 
-**Dokumen disimpan pada disk privat.** Berkas permohonan tidak dapat diakses melalui URL publik. Pengunduhan hanya dilayani lewat endpoint yang lebih dahulu memeriksa hak akses pengguna.
+**Dokumen disimpan pada disk privat.** Berkas permohonan tidak dapat diakses melalui URL publik. Pengunduhan hanya dilayani lewat endpoint yang lebih dahulu memeriksa hak akses pengguna. Nama berkas di server dibuat acak, sedangkan nama asli hanya dicatat di basis data, sehingga nama kiriman pengguna tidak pernah ikut menentukan lokasi penyimpanan.
+
+**Berkas dinilai dari isinya, bukan dari namanya.** Aturan validasi memeriksa jenis berkas yang sesungguhnya, sehingga mengganti ekstensi pada nama tidak dapat dipakai untuk menyelundupkan jenis berkas yang tidak diizinkan. Sebagai pelengkap, nama tampilan berkas diselaraskan dengan jenis isinya agar dokumen tidak pernah terunduh memakai ekstensi yang menyesatkan.
 
 **Log audit bersifat hanya-tambah.** Baris pada tabel log tidak pernah diperbarui maupun dihapus. Tabel inilah yang tumbuh paling cepat, sehingga desain indeksnya diperhatikan sejak awal.
 
@@ -256,6 +258,15 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `GET` | `/auth/me` | Token | Data pengguna aktif beserta peran dan hak aksesnya |
 | `POST` | `/auth/logout` | Token | Mencabut token yang sedang dipakai |
 | `GET` | `/references/document-types` | Token | Jenis dokumen aktif, untuk mengisi formulir permohonan |
+| `GET` | `/applications` | Token | Daftar permohonan; pemohon melihat miliknya, penilai melihat seluruhnya |
+| `POST` | `/applications` | Pemohon | Membuat permohonan baru berstatus draf |
+| `GET` | `/applications/{id}` | Pemilik / Penilai | Detail permohonan beserta dokumennya |
+| `PUT` | `/applications/{id}` | Pemilik | Mengubah permohonan, hanya saat draf atau perlu revisi |
+| `DELETE` | `/applications/{id}` | Pemilik | Menghapus draf yang belum pernah dikirim |
+| `POST` | `/applications/{id}/submit` | Pemilik | Mengirim permohonan untuk dinilai |
+| `POST` | `/applications/{id}/documents` | Pemilik | Mengunggah dokumen pendukung |
+| `DELETE` | `/applications/{id}/documents/{doc}` | Pemilik | Menghapus dokumen |
+| `GET` | `/applications/{id}/documents/{doc}/download` | Pemilik / Penilai | Mengunduh dokumen dari disk privat |
 | `GET` | `/master/document-types` | Admin | Daftar jenis dokumen, mendukung `q`, `is_active`, `per_page` |
 | `POST` | `/master/document-types` | Admin | Menambah jenis dokumen |
 | `PUT` | `/master/document-types/{id}` | Admin | Mengubah jenis dokumen |
@@ -265,7 +276,19 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `PUT` | `/master/users/{id}` | Admin | Mengubah data dan peran pengguna |
 | `DELETE` | `/master/users/{id}` | Admin | Menghapus akun pengguna |
 
-Kolom **Akses** bernilai Admin berarti dibatasi hak akses `users.manage` atau `document-types.manage`, bukan nama peran. Kewenangan dapat dipindahkan antar peran tanpa menyentuh berkas rute.
+Kolom **Akses** bernilai Admin berarti dibatasi hak akses `users.manage` atau `document-types.manage`, bukan nama peran. Kewenangan dapat dipindahkan antar peran tanpa menyentuh berkas rute. Pembatasan pada endpoint permohonan ditentukan `ApplicationPolicy`, sebab aturannya bergantung pada kepemilikan berkas dan status permohonan, bukan sekadar peran pengguna.
+
+### Aturan Unggahan Dokumen
+
+Dapat disetel melalui `.env`:
+
+| Setelan | Bawaan | Keterangan |
+| --- | --- | --- |
+| `DOCUMENT_MAX_SIZE_KB` | `5120` | Ukuran maksimum satu berkas |
+| `DOCUMENT_MAX_PER_REVISION` | `10` | Jumlah berkas maksimum per revisi |
+| `DOCUMENT_DISK` | `local` | Disk penyimpanan, bersifat privat |
+
+Jenis berkas yang diterima: `pdf`, `doc`, `docx`, `jpg`, `jpeg`, `png`.
 
 ## Konvensi Git
 
@@ -301,7 +324,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 0** — Fondasi proyek: pemasangan paket, struktur direktori, konfigurasi lingkungan
 - [x] **Tahap 1** — Autentikasi Sanctum dan hak akses tiga peran
 - [x] **Tahap 2** — Master data jenis dokumen dan pengguna
-- [ ] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
+- [x] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
 - [ ] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
 - [ ] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
 - [ ] **Tahap 6** — Dashboard beserta cache agregasi
