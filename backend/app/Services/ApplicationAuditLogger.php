@@ -18,6 +18,8 @@ use App\Models\User;
  */
 class ApplicationAuditLogger
 {
+    public function __construct(private readonly DashboardCache $dashboardCache) {}
+
     public function record(
         Application $application,
         ?User $actor,
@@ -26,7 +28,7 @@ class ApplicationAuditLogger
         ?ApplicationStatus $from = null,
         ?ApplicationStatus $to = null,
     ): ApplicationLog {
-        return ApplicationLog::create([
+        $log = ApplicationLog::create([
             'application_id' => $application->id,
             'actor_id' => $actor?->id,
             'action' => $action,
@@ -35,5 +37,12 @@ class ApplicationAuditLogger
             'revision_no' => $application->current_revision,
             'note' => $note,
         ]);
+
+        // Setiap perubahan permohonan pasti melewati titik ini, sehingga
+        // menyegarkan cache dari sini menjamin tidak ada perubahan yang
+        // menyisakan ringkasan dashboard dalam keadaan usang.
+        $this->dashboardCache->flush();
+
+        return $log;
     }
 }
