@@ -154,6 +154,10 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Riwayat dibaca dengan jumlah kueri tetap.** Pengelompokan dokumen dan catatan per revisi dikerjakan di memori setelah dua kueri, bukan dengan mengueri ulang untuk tiap revisi. Ada pengujian yang menghitung jumlah kueri pada permohonan dengan tujuh revisi untuk memastikan angkanya tidak ikut bertambah.
 
+**Ringkasan dashboard dihitung di basis data, lalu disimpan sementara.** Seluruh angka diperoleh lewat kueri agregasi, bukan dengan menarik baris lalu menjumlahkannya di PHP — inilah yang menjaga halaman pertama tetap ringan pada data ratusan ribu baris. Hasilnya kemudian di-cache selama lima menit.
+
+**Cache disegarkan dengan menaikkan nomor versi.** Ringkasan disimpan per pengguna, sehingga jumlah kuncinya sebanyak pengguna aktif, dan driver cache berbasis basis data tidak mendukung penandaan kelompok. Alih-alih menghapus kunci satu per satu, kunci disusun sebagai `dashboard:v{versi}:{peran}:{id}` dan penyegaran cukup menaikkan nomor versinya; entri lama tidak pernah dibaca lagi dan gugur sendiri. Penyegaran itu dipicu dari **titik pencatatan audit** — satu-satunya jalur yang pasti dilewati setiap perubahan permohonan — sehingga tidak ada perubahan yang bisa meninggalkan ringkasan dalam keadaan usang.
+
 **Driver antrean dan cache memakai basis data.** Dipilih agar proyek dapat langsung dijalankan tanpa memasang Redis terlebih dahulu. Konfigurasi Docker yang disertakan menyediakan Redis, dan pemindahannya cukup dengan mengubah dua baris pada `.env`.
 
 ## Prasyarat
@@ -260,6 +264,7 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `GET` | `/auth/me` | Token | Data pengguna aktif beserta peran dan hak aksesnya |
 | `POST` | `/auth/logout` | Token | Mencabut token yang sedang dipakai |
 | `GET` | `/references/document-types` | Token | Jenis dokumen aktif, untuk mengisi formulir permohonan |
+| `GET` | `/dashboard` | Token | Ringkasan dashboard; bentuknya menyesuaikan peran pengguna |
 | `GET` | `/applications` | Token | Daftar permohonan; pemohon melihat miliknya, penilai melihat seluruhnya |
 | `POST` | `/applications` | Pemohon | Membuat permohonan baru berstatus draf |
 | `GET` | `/applications/{id}` | Pemilik / Penilai | Detail permohonan beserta dokumennya |
@@ -350,7 +355,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
 - [x] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
 - [x] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
-- [ ] **Tahap 6** — Dashboard beserta cache agregasi
+- [x] **Tahap 6** — Dashboard beserta cache agregasi
 - [ ] **Tahap 7** — Ekspor laporan Excel dan PDF melalui antrean
 - [ ] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
 - [x] **Tahap 9** — Fondasi frontend dan autentikasi

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\ApplicationDocumentController;
 use App\Http\Controllers\Api\ApplicationHistoryController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\MasterData\DocumentTypeController;
 use App\Http\Controllers\Api\MasterData\UserController;
 use App\Http\Controllers\Api\ReferenceController;
@@ -35,6 +36,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
      * pun perlu memilih jenis dokumen saat menyusun permohonan.
      */
     Route::get('references/document-types', [ReferenceController::class, 'documentTypes']);
+
+    /*
+     * Ringkasan dashboard, menyesuaikan peran pengguna yang sedang masuk.
+     */
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     /*
      * Permohonan dokumen. Pembatasan siapa boleh melakukan apa ditentukan
