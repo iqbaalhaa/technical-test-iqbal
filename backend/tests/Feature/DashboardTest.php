@@ -13,6 +13,7 @@ use App\Models\ApplicationReview;
 use App\Models\User;
 use App\Services\DashboardCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -176,6 +177,56 @@ class DashboardTest extends TestCase
         DB::disableQueryLog();
 
         $this->assertLessThanOrEqual(15, $queries, "Dashboard memakai {$queries} kueri.");
+    }
+
+    /**
+     * Penanda kecenderungan membandingkan rentang hari yang sama panjangnya,
+     * bukan bulan berjalan yang baru beberapa hari terhadap bulan lalu yang
+     * utuh. Tanpa itu, angkanya akan selalu terlihat menurun tajam.
+     */
+    public function test_trend_compares_equal_length_periods(): void
+    {
+        $this->travelTo(Carbon::create(2026, 8, 10, 12));
+
+        $applicant = User::factory()->pemohon()->create();
+
+        // Periode pembanding: 1 sampai 10 Juli, berisi dua permohonan.
+        Application::factory()->count(2)->create([
+            'applicant_id' => $applicant->id,
+            'created_at' => Carbon::create(2026, 7, 5),
+        ]);
+
+        // Sisa bulan Juli di luar rentang pembanding, harus diabaikan.
+        Application::factory()->count(8)->create([
+            'applicant_id' => $applicant->id,
+            'created_at' => Carbon::create(2026, 7, 25),
+        ]);
+
+        // Periode berjalan: 1 sampai 10 Agustus, berisi tiga permohonan.
+        Application::factory()->count(3)->create([
+            'applicant_id' => $applicant->id,
+            'created_at' => Carbon::create(2026, 8, 4),
+        ]);
+
+        Sanctum::actingAs($applicant);
+
+        // Tiga dibanding dua, bukan tiga dibanding sepuluh.
+        $this->assertSame(50, $this->getJson('/api/dashboard')->assertOk()->json('data.trend_delta'));
+    }
+
+    public function test_trend_is_hidden_when_the_comparison_period_is_empty(): void
+    {
+        $this->travelTo(Carbon::create(2026, 8, 10, 12));
+
+        $applicant = User::factory()->pemohon()->create();
+        Application::factory()->create([
+            'applicant_id' => $applicant->id,
+            'created_at' => Carbon::create(2026, 8, 4),
+        ]);
+
+        Sanctum::actingAs($applicant);
+
+        $this->assertNull($this->getJson('/api/dashboard')->assertOk()->json('data.trend_delta'));
     }
 
     public function test_guest_cannot_read_the_dashboard(): void
