@@ -37,6 +37,30 @@ const router = createRouter({
       meta: { requiresAuth: true, title: 'Dashboard' },
     },
     {
+      path: '/permohonan',
+      name: 'applications.index',
+      component: () => import('@/views/applications/ApplicationsView.vue'),
+      meta: { requiresAuth: true, title: 'Permohonan' },
+    },
+    {
+      path: '/permohonan/baru',
+      name: 'applications.create',
+      component: () => import('@/views/applications/ApplicationFormView.vue'),
+      meta: { requiresAuth: true, roles: ['pemohon'], title: 'Permohonan Baru' },
+    },
+    {
+      path: '/permohonan/:id(\\d+)',
+      name: 'applications.detail',
+      component: () => import('@/views/applications/ApplicationDetailView.vue'),
+      meta: { requiresAuth: true, title: 'Detail Permohonan' },
+    },
+    {
+      path: '/permohonan/:id(\\d+)/ubah',
+      name: 'applications.edit',
+      component: () => import('@/views/applications/ApplicationFormView.vue'),
+      meta: { requiresAuth: true, roles: ['pemohon'], title: 'Ubah Permohonan' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
