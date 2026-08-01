@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Permission;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\ApplicationDocumentController;
+use App\Http\Controllers\Api\ApplicationHistoryController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MasterData\DocumentTypeController;
 use App\Http\Controllers\Api\MasterData\UserController;
@@ -50,6 +51,24 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->name('applications.documents.destroy');
     Route::get('applications/{application}/documents/{document}/download', [ApplicationDocumentController::class, 'download'])
         ->name('applications.documents.download');
+
+    /*
+     * Riwayat permohonan. Ketiganya memakai otorisasi yang sama dengan
+     * pembacaan detail permohonan.
+     */
+    Route::get('applications/{application}/timeline', [ApplicationHistoryController::class, 'timeline'])
+        ->name('applications.timeline');
+    Route::get('applications/{application}/reviews', [ApplicationHistoryController::class, 'reviews'])
+        ->name('applications.reviews');
+    Route::get('applications/{application}/revisions', [ApplicationHistoryController::class, 'revisions'])
+        ->name('applications.revisions');
+
+    /*
+     * Histori seluruh penilaian, hanya untuk pemegang hak akses terkait.
+     */
+    Route::get('reviews/history', [ReviewController::class, 'history'])
+        ->middleware('permission:'.Permission::ViewReviewHistory->value)
+        ->name('reviews.history');
 
     /*
      * Penilaian permohonan.

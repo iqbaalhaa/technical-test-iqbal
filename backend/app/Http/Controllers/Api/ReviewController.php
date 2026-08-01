@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Application\ReviewHistoryRequest;
 use App\Http\Requests\Application\StoreDecisionRequest;
 use App\Http\Requests\Application\StoreReviewNoteRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Http\Resources\ApplicationReviewResource;
 use App\Models\Application;
+use App\Models\ApplicationReview;
 use App\Services\ApplicationReviewService;
 use App\Services\ApplicationStatusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Aksi penilai atas sebuah permohonan.
@@ -28,6 +31,34 @@ class ReviewController extends Controller
         private readonly ApplicationReviewService $reviews,
         private readonly ApplicationStatusService $status,
     ) {}
+
+    /**
+     * Histori seluruh penilaian lintas permohonan.
+     *
+     * Diurutkan dari yang terbaru dan dipenggal halaman, sebab tabel ini
+     * ikut tumbuh seiring bertambahnya permohonan.
+     */
+    public function history(ReviewHistoryRequest $request): AnonymousResourceCollection
+    {
+        $reviews = ApplicationReview::query()
+            ->with(['reviewer:id,name', 'application:id,code,title'])
+            ->when($request->filled('decision'), fn ($query) => $query->where('decision', $request->string('decision')))
+            ->when($request->filled('reviewer_id'), fn ($query) => $query->where('reviewer_id', $request->integer('reviewer_id')))
+            ->when($request->filled('application_id'), fn ($query) => $query->where('application_id', $request->integer('application_id')))
+            ->when($request->filled('from'), fn ($query) => $query->whereDate('created_at', '>=', $request->date('from')))
+            ->when($request->filled('to'), fn ($query) => $query->whereDate('created_at', '<=', $request->date('to')))
+            ->when($request->filled('q'), function ($query) use ($request): void {
+                $keyword = '%'.$request->string('q').'%';
+                $query->whereHas('application', fn ($inner) => $inner
+                    ->where('code', 'ilike', $keyword)
+                    ->orWhere('title', 'ilike', $keyword));
+            })
+            ->latest('id')
+            ->paginate(perPage: $request->integer('per_page', 15), page: $request->integer('page', 1))
+            ->withQueryString();
+
+        return ApplicationReviewResource::collection($reviews);
+    }
 
     /**
      * Mengambil permohonan dari antrean untuk dinilai.
