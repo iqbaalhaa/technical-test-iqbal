@@ -8,6 +8,7 @@ use Database\Factories\DocumentTypeFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DocumentType extends Model
 {
@@ -23,6 +24,14 @@ class DocumentType extends Model
         'description',
         'is_active',
     ];
+
+    /**
+     * @return HasMany<Application, $this>
+     */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class);
+    }
 
     /**
      * Hanya jenis dokumen aktif yang boleh dipilih pada permohonan baru.

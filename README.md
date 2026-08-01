@@ -159,6 +159,8 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Penyaringan daftar permohonan hidup di satu tempat.** Endpoint daftar dan proses ekspor sama-sama memakai `ApplicationQuery`. Kalau aturan penyaringan dan batas keterlihatan ditulis dua kali, cepat atau lambat berkas ekspor akan memuat baris yang tidak boleh dilihat pemintanya. Ada pengujian yang memastikan ekspor milik pemohon hanya memuat permohonannya sendiri.
 
+**Data yang sudah dirujuk tidak dihapus, melainkan dinonaktifkan.** Jenis dokumen yang pernah dipakai permohonan, dan pengguna yang masih memiliki permohonan, ditolak penghapusannya beserta penjelasan mengapa — bukan dibiarkan gagal dengan galat batasan basis data. Riwayat permohonan adalah dokumen resmi yang harus tetap dapat ditelusuri.
+
 **Log audit bersifat hanya-tambah.** Baris pada tabel log tidak pernah diperbarui maupun dihapus. Tabel inilah yang tumbuh paling cepat, sehingga desain indeksnya diperhatikan sejak awal.
 
 **Riwayat dibaca dengan jumlah kueri tetap.** Pengelompokan dokumen dan catatan per revisi dikerjakan di memori setelah dua kueri, bukan dengan mengueri ulang untuk tiap revisi. Ada pengujian yang menghitung jumlah kueri pada permohonan dengan tujuh revisi untuk memastikan angkanya tidak ikut bertambah.
@@ -455,5 +457,5 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 9** — Fondasi frontend dan autentikasi
 - [x] **Tahap 10** — Antarmuka modul pemohon
 - [x] **Tahap 11** — Antarmuka modul penilai dan dashboard grafik
-- [ ] **Tahap 12** — Antarmuka modul administrator
+- [x] **Tahap 12** — Antarmuka modul administrator
 - [ ] **Tahap 13** — Pengujian, Docker, CI/CD, dan dokumentasi akhir

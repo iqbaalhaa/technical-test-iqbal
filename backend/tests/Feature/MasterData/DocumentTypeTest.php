@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MasterData;
 
+use App\Models\Application;
 use App\Models\DocumentType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,6 +62,24 @@ class DocumentTypeTest extends TestCase
         $this->deleteJson("/api/master/document-types/{$type->id}")->assertOk();
 
         $this->assertDatabaseMissing('document_types', ['id' => $type->id]);
+    }
+
+    /**
+     * Penghapusan harus ditolak dengan penjelasan, bukan dengan galat
+     * batasan kunci asing yang tidak dapat dibaca pengguna.
+     */
+    public function test_a_document_type_used_by_an_application_cannot_be_deleted(): void
+    {
+        $type = DocumentType::factory()->create();
+        Application::factory()->create(['document_type_id' => $type->id]);
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->deleteJson("/api/master/document-types/{$type->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('document_type');
+
+        $this->assertDatabaseHas('document_types', ['id' => $type->id]);
     }
 
     public function test_duplicate_code_is_rejected(): void

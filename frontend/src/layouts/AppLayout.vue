@@ -22,6 +22,8 @@ const navigation = computed(() =>
     },
     { name: 'reviews.queue', label: 'Antrean Penilaian', visible: auth.can('reviews.claim') },
     { name: 'reviews.history', label: 'Histori Penilaian', visible: auth.can('reviews.view-history') },
+    { name: 'master.users', label: 'Pengguna', visible: auth.can('users.manage') },
+    { name: 'master.document-types', label: 'Jenis Dokumen', visible: auth.can('document-types.manage') },
   ].filter((item) => item.visible),
 )
 
