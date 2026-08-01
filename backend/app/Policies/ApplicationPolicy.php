@@ -79,6 +79,62 @@ class ApplicationPolicy
         return $this->view($user, $application);
     }
 
+    /**
+     * Permohonan boleh diambil bila masih berada di antrean, dan belum
+     * dipegang penilai lain. Berkas revisi hanya boleh diambil kembali oleh
+     * penilai yang sebelumnya menanganinya.
+     */
+    public function claim(User $user, Application $application): bool
+    {
+        if (!$user->can(Permission::ClaimReview->value)) {
+            return false;
+        }
+
+        if ($application->status !== ApplicationStatus::Submitted) {
+            return false;
+        }
+
+        return $application->reviewer_id === null || $application->reviewer_id === $user->id;
+    }
+
+    public function release(User $user, Application $application): bool
+    {
+        return $user->can(Permission::ReleaseReview->value) && $this->holds($user, $application);
+    }
+
+    /**
+     * Administrator membebaskan berkas yang tertahan pada penilai yang
+     * tidak lagi aktif menanganinya.
+     */
+    public function forceRelease(User $user, Application $application): bool
+    {
+        return $user->can(Permission::ForceReleaseApplication->value)
+            && $application->status === ApplicationStatus::UnderReview;
+    }
+
+    public function comment(User $user, Application $application): bool
+    {
+        return $user->can(Permission::CommentReview->value) && $this->holds($user, $application);
+    }
+
+    /**
+     * Keputusan hanya boleh diambil penilai yang sedang memegang berkas.
+     * Pemeriksaan hak akses per jenis keputusan dilakukan pada request.
+     */
+    public function decide(User $user, Application $application): bool
+    {
+        return $this->holds($user, $application);
+    }
+
+    /**
+     * Berkas sedang dipegang pengguna ini dan berstatus sedang dinilai.
+     */
+    private function holds(User $user, Application $application): bool
+    {
+        return $application->status === ApplicationStatus::UnderReview
+            && $application->reviewer_id === $user->id;
+    }
+
     private function owns(User $user, Application $application): bool
     {
         return $application->applicant_id === $user->id;
