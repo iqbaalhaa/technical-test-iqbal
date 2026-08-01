@@ -79,6 +79,11 @@ class ApplicationResource extends JsonResource
             'delete' => $policy->delete($user, $this->resource),
             'submit' => $policy->submit($user, $this->resource),
             'manage_documents' => $policy->manageDocuments($user, $this->resource),
+            'claim' => $policy->claim($user, $this->resource),
+            'release' => $policy->release($user, $this->resource),
+            'force_release' => $policy->forceRelease($user, $this->resource),
+            'comment' => $policy->comment($user, $this->resource),
+            'decide' => $policy->decide($user, $this->resource),
         ];
     }
 }

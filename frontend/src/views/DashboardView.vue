@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import AppLayout from '@/layouts/AppLayout.vue'
+import BreakdownChart from '@/components/charts/BreakdownChart.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import TrendChart from '@/components/charts/TrendChart.vue'
 import { dashboardApi, type DashboardSummary } from '@/services/dashboard'
 import { readErrorMessage } from '@/services/http'
 import { useAuthStore } from '@/stores/auth'
@@ -28,6 +30,28 @@ const headings: Record<string, { title: string; description: string }> = {
     description: 'Pantau kondisi sistem secara menyeluruh dan kelola data acuannya.',
   },
 }
+
+/**
+ * Grafik tambahan yang hanya bermakna bagi peran tertentu: rekapitulasi
+ * keputusan bagi penilai, sebaran peran pengguna bagi administrator.
+ */
+const secondaryBreakdown = computed(() => {
+  if (summary.value?.my_decision_breakdown?.length) {
+    return {
+      title: 'Rekapitulasi Keputusan Saya',
+      rows: summary.value.my_decision_breakdown.map((row) => ({ label: row.label, total: row.total })),
+    }
+  }
+
+  if (summary.value?.users_by_role?.length) {
+    return {
+      title: 'Jumlah Pengguna per Peran',
+      rows: summary.value.users_by_role.map((row) => ({ label: row.label, total: row.total })),
+    }
+  }
+
+  return null
+})
 
 onMounted(async () => {
   try {
@@ -69,6 +93,29 @@ onMounted(async () => {
         </article>
       </div>
 
+      <div class="mb-6 grid gap-6 lg:grid-cols-5">
+        <section class="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-3">
+          <TrendChart
+            title="Tren Permohonan"
+            description="Jumlah permohonan yang dibuat setiap bulan selama satu tahun terakhir."
+            :labels="summary.monthly_trend.map((row) => row.label)"
+            :values="summary.monthly_trend.map((row) => row.total)"
+          />
+        </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-2">
+          <BreakdownChart
+            title="Sebaran Status"
+            description="Posisi seluruh permohonan pada tiap tahap proses."
+            :rows="summary.status_breakdown.map((row) => ({ label: row.label, total: row.total }))"
+          />
+        </section>
+      </div>
+
+      <div v-if="secondaryBreakdown" class="mb-6 rounded-xl border border-slate-200 bg-white p-6">
+        <BreakdownChart :title="secondaryBreakdown.title" :rows="secondaryBreakdown.rows" />
+      </div>
+
       <div class="grid gap-6 lg:grid-cols-3">
         <section class="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-2">
           <h2 class="mb-4 text-sm font-semibold text-slate-900">Permohonan Terbaru</h2>
@@ -95,7 +142,7 @@ onMounted(async () => {
         </section>
 
         <section class="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 class="mb-4 text-sm font-semibold text-slate-900">Sebaran Status</h2>
+          <h2 class="mb-4 text-sm font-semibold text-slate-900">Rincian Status</h2>
 
           <ul class="space-y-2.5">
             <li

@@ -50,6 +50,11 @@ export interface ApplicationAbilities {
   delete: boolean
   submit: boolean
   manage_documents: boolean
+  claim: boolean
+  release: boolean
+  force_release: boolean
+  comment: boolean
+  decide: boolean
 }
 
 export interface Application {
