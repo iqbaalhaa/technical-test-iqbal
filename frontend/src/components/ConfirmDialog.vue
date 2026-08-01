@@ -1,5 +1,10 @@
 <script setup lang="ts">
-withDefaults(
+import { computed } from 'vue'
+import { CircleAlert, TriangleAlert } from '@lucide/vue'
+
+import BaseButton from '@/components/ui/BaseButton.vue'
+
+const props = withDefaults(
   defineProps<{
     open: boolean
     title: string
@@ -12,41 +17,61 @@ withDefaults(
 )
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
+
+const isDanger = computed(() => props.tone === 'danger')
 </script>
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 px-4"
-      role="dialog"
-      aria-modal="true"
-      @click.self="emit('cancel')"
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="opacity-0"
+      leave-active-class="transition duration-150 ease-in"
+      leave-to-class="opacity-0"
     >
-      <div class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
-        <h2 class="text-base font-semibold text-slate-900">{{ title }}</h2>
-        <p v-if="description" class="mt-2 text-sm text-slate-600">{{ description }}</p>
+      <div
+        v-if="open"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 px-4 backdrop-blur-[2px]"
+        role="alertdialog"
+        aria-modal="true"
+        @click.self="emit('cancel')"
+      >
+        <Transition
+          appear
+          enter-active-class="transition duration-200 ease-out"
+          enter-from-class="translate-y-2 scale-[0.98] opacity-0"
+        >
+          <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-overlay">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-full"
+                :class="isDanger ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'"
+                aria-hidden="true"
+              >
+                <component :is="isDanger ? TriangleAlert : CircleAlert" :size="20" />
+              </span>
 
-        <div class="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            :disabled="busy"
-            @click="emit('cancel')"
-          >
-            Batal
-          </button>
-          <button
-            type="button"
-            class="rounded-lg px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-60"
-            :class="tone === 'danger' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'"
-            :disabled="busy"
-            @click="emit('confirm')"
-          >
-            {{ busy ? 'Memproses…' : confirmLabel }}
-          </button>
-        </div>
+              <div class="min-w-0">
+                <h2 class="text-[15px] font-semibold text-gray-900">{{ title }}</h2>
+                <p v-if="description" class="mt-1.5 text-sm leading-relaxed text-gray-600">
+                  {{ description }}
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-6 flex justify-end gap-2.5">
+              <BaseButton variant="ghost" :disabled="busy" @click="emit('cancel')">Batal</BaseButton>
+              <BaseButton
+                :variant="isDanger ? 'danger' : 'primary'"
+                :loading="busy"
+                @click="emit('confirm')"
+              >
+                {{ confirmLabel }}
+              </BaseButton>
+            </div>
+          </div>
+        </Transition>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>
