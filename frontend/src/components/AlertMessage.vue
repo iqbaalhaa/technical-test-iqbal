@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { CircleAlert, CircleCheck, Info, type LucideIcon } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{ variant?: 'error' | 'info' | 'success' }>(), {
   variant: 'error',
 })
 
-const classes = computed(
-  () =>
-    ({
-      error: 'border-rose-200 bg-rose-50 text-rose-800',
-      info: 'border-sky-200 bg-sky-50 text-sky-800',
-      success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    })[props.variant],
-)
+const styles: Record<string, { classes: string; icon: LucideIcon }> = {
+  error: { classes: 'border-red-200 bg-red-50 text-red-800', icon: CircleAlert },
+  info: { classes: 'border-blue-200 bg-blue-50 text-blue-800', icon: Info },
+  success: { classes: 'border-emerald-200 bg-emerald-50 text-emerald-800', icon: CircleCheck },
+}
+
+const style = computed(() => styles[props.variant] ?? styles.error!)
 </script>
 
 <template>
-  <div class="rounded-lg border px-4 py-3 text-sm" :class="classes" role="alert">
-    <slot />
+  <div class="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm" :class="style.classes" role="alert">
+    <component :is="style.icon" :size="17" class="mt-px shrink-0" aria-hidden="true" />
+    <div class="leading-relaxed"><slot /></div>
   </div>
 </template>

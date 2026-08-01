@@ -66,13 +66,46 @@ technical-test-iqbal/
         └── views/            Halaman per rute, dikelompokkan per modul
 ```
 
+### Bahasa Rupa
+
+Antarmuka disusun di atas sekumpulan token yang dituliskan sekali pada `src/assets/main.css`, lalu dipakai seluruh komponen. Warna, ukuran huruf, bayangan, dan cincin fokus tidak ditulis ulang per halaman.
+
+| Aspek | Ketentuan |
+| --- | --- |
+| Warna utama | Hijau `#2E7D32` sebagai identitas kelembagaan, bukan warna dominan antarmuka |
+| Permukaan | Putih di atas latar netral `#F8FAF8`; kedalaman disampaikan lewat bayangan tipis, bukan garis tebal |
+| Tipografi | Enam tingkatan tetap, dari judul 32px sampai keterangan 12px |
+| Spasi | Kelipatan 4 dengan tingkatan 8, 12, 16, 24, 32, 48 |
+| Ikon | Seluruhnya dari Lucide; 20px pada sidebar, 16 sampai 18px pada tombol, 24px pada kartu statistik |
+| Angka | Lebar digit tetap pada tabel dan kartu, sehingga kolom tidak bergeser saat nilainya berubah |
+
+Warna status dipakai konsisten di lencana, grafik, dan lini masa: abu-abu untuk draf, kuning menunggu, biru sedang dinilai, jingga perlu revisi, hijau disetujui, merah ditolak. Setiap lencana membawa ikon dan tulisan, sehingga maknanya tidak bergantung pada warna saja.
+
+Ikon memakai paket `@lucide/vue`. Nama `lucide-vue-next` sudah ditandai usang oleh pemeliharanya dan dialihkan ke paket tersebut; keduanya menyediakan ikon dan antarmuka yang sama.
+
 ### Susunan Antarmuka
 
 Aplikasi memakai kerangka **sidebar tetap** di kiri dan **bilah atas** yang menempel saat digulir. Sidebar memuat navigasi yang dikelompokkan per urusan — Utama, Permohonan, Penilaian, Master Data — sehingga menu tidak menumpuk dalam satu baris ketika bertambah banyak. Pada layar sempit sidebar ditarik keluar lewat tombol menu.
 
 Isi menunya **disusun dari hak akses yang dikirim server**, bukan dari nama peran. Kelompok yang seluruh isinya tidak terlihat ikut disembunyikan, sehingga tiap peran hanya melihat menu yang benar-benar dapat dibukanya. Aturan yang sama berlaku pada tombol aksi di setiap halaman: keduanya membaca `abilities` yang dihitung `ApplicationPolicy`, sehingga tidak ada aturan otorisasi yang ditulis ulang di sisi klien.
 
-Bilah atas memuat judul halaman, aksi utamanya, **lonceng pemberitahuan** dengan penanda jumlah yang belum dibaca, dan tombol keluar.
+Bilah atas memuat breadcrumb, judul halaman, aksi utamanya, **lonceng pemberitahuan** dengan penanda jumlah yang belum dibaca, dan tombol keluar.
+
+Komponen dasar dikumpulkan pada `src/components/ui/`: tombol, tombol ikon bertooltip, lencana status, kartu statistik, panel data, paginasi, kerangka pemuatan, dan keadaan kosong. Halaman menyusun tampilannya dari komponen tersebut, sehingga tabel di modul mana pun memiliki tinggi baris, gaya kepala lengket, dan perilaku sorot yang sama.
+
+Tiga hal yang dijaga di setiap halaman: **pemuatan memakai kerangka**, bukan pemutar, agar tinggi halaman tidak melompat saat data datang; **keadaan kosong selalu dirancang** dengan ikon, penjelasan, dan satu tindakan lanjutan; serta **setiap tindakan merusak** memerlukan konfirmasi yang menyebutkan akibatnya.
+
+### Isi Dashboard per Peran
+
+Ketiga peran melihat susunan yang berbeda, bukan grafik yang sama diulang:
+
+| Peran | Isi utama |
+| --- | --- |
+| Pemohon | Berkas yang menunggu tindakannya ditaruh paling atas, disusul tren dan sebaran status permohonannya sendiri |
+| Penilai | Berkas di mejanya, rekapitulasi keputusan, penilaian terakhir, dan antrean terbaru |
+| Administrator | Volume sistem, sebaran jenis dokumen, penilai paling aktif, dan sebaran pengguna per peran |
+
+Penanda kecenderungan pada kartu utama membandingkan **rentang hari yang sama panjangnya**: tanggal 1 sampai hari ini terhadap tanggal 1 sampai tanggal yang sama bulan lalu. Membandingkan bulan berjalan yang baru beberapa hari dengan bulan lalu yang utuh akan selalu terlihat menurun tajam, dan itu menyesatkan. Penandanya disembunyikan bila periode pembandingnya kosong.
 
 Pemisahan ini disengaja: **controller tidak memuat logika bisnis, model tidak memuat aturan otorisasi.** Seluruh perubahan status permohonan hanya boleh melewati satu service terpusat, sehingga pencatatan riwayat dan pengiriman notifikasi tidak mungkin terlewat pada salah satu jalur.
 

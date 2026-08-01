@@ -1,20 +1,32 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Table2 } from '@lucide/vue'
 
-import { Chart, baseFont, chartPalette } from './chartSetup'
+import { Chart, baseFont, chartPalette, tooltipStyle } from './chartSetup'
+
+export interface BreakdownRow {
+  key?: string
+  label: string
+  total: number
+  color?: string
+}
 
 const props = defineProps<{
-  rows: Array<{ label: string; total: number }>
+  rows: BreakdownRow[]
   title: string
   description?: string
+  unit?: string
 }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 let chart: Chart | null = null
 
-// Batang mendatar dipilih karena nama statusnya panjang; dengan begitu
-// labelnya selalu terbaca penuh tanpa perlu dimiringkan.
-const height = computed(() => `${Math.max(160, props.rows.length * 34 + 24)}px`)
+/*
+ * Batang mendatar dipilih karena nama kategorinya panjang; dengan begitu
+ * labelnya selalu terbaca penuh tanpa perlu dimiringkan.
+ */
+const height = computed(() => `${Math.max(150, props.rows.length * 34 + 16)}px`)
+const total = computed(() => props.rows.reduce((sum, row) => sum + row.total, 0))
 
 function render(): void {
   if (!canvas.value) {
@@ -30,11 +42,10 @@ function render(): void {
       datasets: [
         {
           data: props.rows.map((row) => row.total),
-          backgroundColor: chartPalette.series,
+          backgroundColor: props.rows.map((row) => row.color ?? chartPalette.brand),
           borderRadius: 4,
-          // Sela setipis permukaan antar batang yang bersebelahan.
           borderSkipped: false,
-          barThickness: 18,
+          barThickness: 16,
         },
       ],
     },
@@ -42,13 +53,13 @@ function render(): void {
       indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { right: 8 } },
       plugins: {
         tooltip: {
-          backgroundColor: '#0f172a',
-          padding: 10,
-          displayColors: false,
+          ...tooltipStyle,
           callbacks: {
-            label: (item) => `${Number(item.parsed.x).toLocaleString('id-ID')} permohonan`,
+            label: (item) =>
+              `${Number(item.parsed.x ?? 0).toLocaleString('id-ID')} ${props.unit ?? 'permohonan'}`,
           },
         },
       },
@@ -57,12 +68,12 @@ function render(): void {
           beginAtZero: true,
           grid: { color: chartPalette.grid },
           border: { display: false },
-          ticks: { color: chartPalette.axis, font: baseFont, precision: 0, maxTicksLimit: 5 },
+          ticks: { color: chartPalette.axis, font: baseFont, precision: 0, maxTicksLimit: 4, padding: 6 },
         },
         y: {
           grid: { display: false },
-          border: { color: chartPalette.grid },
-          ticks: { color: chartPalette.axis, font: baseFont },
+          border: { display: false },
+          ticks: { color: chartPalette.axis, font: baseFont, padding: 6 },
         },
       },
     },
@@ -76,25 +87,46 @@ onBeforeUnmount(() => chart?.destroy())
 
 <template>
   <figure class="m-0">
-    <figcaption class="mb-1">
-      <h2 class="text-sm font-semibold text-slate-900">{{ title }}</h2>
-      <p v-if="description" class="text-xs text-slate-500">{{ description }}</p>
+    <figcaption class="mb-4">
+      <h2 class="text-[15px] font-semibold text-gray-900">{{ title }}</h2>
+      <p v-if="description" class="mt-0.5 text-sm text-gray-500">{{ description }}</p>
     </figcaption>
 
     <div class="relative" :style="{ height }">
       <canvas ref="canvas" role="img" :aria-label="title" />
     </div>
 
-    <details class="mt-2">
-      <summary class="cursor-pointer text-xs text-slate-500 hover:text-slate-700">Lihat sebagai tabel</summary>
-      <table class="mt-2 w-full text-xs">
-        <thead class="text-left text-slate-500">
-          <tr><th class="py-1 font-medium">Kategori</th><th class="py-1 font-medium">Jumlah</th></tr>
+    <details class="group mt-3 border-t border-gray-100 pt-3">
+      <summary
+        class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs font-medium text-gray-500 transition hover:text-gray-800"
+      >
+        <Table2 :size="14" aria-hidden="true" />
+        Lihat sebagai tabel
+      </summary>
+      <table class="mt-3 w-full text-xs">
+        <thead class="text-left text-gray-500">
+          <tr>
+            <th scope="col" class="pb-1.5 font-medium">Kategori</th>
+            <th scope="col" class="pb-1.5 text-right font-medium">Jumlah</th>
+            <th scope="col" class="pb-1.5 text-right font-medium">Porsi</th>
+          </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.label" class="border-t border-slate-100">
-            <td class="py-1 text-slate-600">{{ row.label }}</td>
-            <td class="py-1 text-slate-800">{{ row.total.toLocaleString('id-ID') }}</td>
+          <tr v-for="row in rows" :key="row.label" class="border-t border-gray-100">
+            <td class="py-1.5">
+              <span class="inline-flex items-center gap-2 text-gray-600">
+                <span
+                  class="size-2 shrink-0 rounded-full"
+                  :style="{ backgroundColor: row.color ?? chartPalette.brand }"
+                  aria-hidden="true"
+                />
+                {{ row.label }}
+              </span>
+            </td>
+            <td class="py-1.5 text-right text-gray-800 tabular">{{ row.total.toLocaleString('id-ID') }}</td>
+            <td class="py-1.5 text-right text-gray-500 tabular">
+              {{ total ? Math.round((row.total / total) * 100) : 0 }}%
+            </td>
           </tr>
         </tbody>
       </table>

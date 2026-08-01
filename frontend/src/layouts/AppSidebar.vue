@@ -1,7 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import {
+  ClipboardCheck,
+  FileText,
+  History,
+  LayoutDashboard,
+  ListTodo,
+  Tags,
+  Users,
+  X,
+  type LucideIcon,
+} from '@lucide/vue'
 
-import AppIcon, { type IconName } from '@/components/AppIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 
 defineProps<{ open: boolean }>()
@@ -12,25 +22,22 @@ const auth = useAuthStore()
 interface NavItem {
   name: string
   label: string
-  icon: IconName
+  icon: LucideIcon
   visible: boolean
 }
 
-interface NavGroup {
-  title: string
-  items: NavItem[]
-}
-
-/**
+/*
  * Menu disusun dari hak akses yang dikirim server, bukan dari nama peran.
  * Kelompok yang seluruh isinya tidak terlihat ikut disembunyikan, sehingga
- * setiap peran hanya melihat menu yang benar-benar dapat dibukanya.
+ * tiap peran hanya melihat menu yang benar-benar dapat dibukanya.
  */
-const groups = computed<NavGroup[]>(() =>
+const groups = computed(() =>
   [
     {
-      title: 'Utama',
-      items: [{ name: 'dashboard', label: 'Dashboard', icon: 'dashboard' as IconName, visible: true }],
+      title: null,
+      items: [
+        { name: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, visible: true },
+      ] as NavItem[],
     },
     {
       title: 'Permohonan',
@@ -38,101 +45,99 @@ const groups = computed<NavGroup[]>(() =>
         {
           name: 'applications.index',
           label: auth.role === 'pemohon' ? 'Permohonan Saya' : 'Semua Permohonan',
-          icon: 'documents' as IconName,
+          icon: FileText,
           visible: auth.can('applications.view-own') || auth.can('applications.view-any'),
         },
-        {
-          name: 'applications.create',
-          label: 'Buat Permohonan',
-          icon: 'plus' as IconName,
-          visible: auth.can('applications.create'),
-        },
-      ],
+      ] as NavItem[],
     },
     {
       title: 'Penilaian',
       items: [
-        {
-          name: 'reviews.queue',
-          label: 'Antrean Penilaian',
-          icon: 'inbox' as IconName,
-          visible: auth.can('reviews.claim'),
-        },
+        { name: 'reviews.queue', label: 'Antrean Penilaian', icon: ListTodo, visible: auth.can('reviews.claim') },
         {
           name: 'reviews.history',
           label: 'Histori Penilaian',
-          icon: 'history' as IconName,
+          icon: History,
           visible: auth.can('reviews.view-history'),
         },
-      ],
+      ] as NavItem[],
     },
     {
       title: 'Master Data',
       items: [
-        { name: 'master.users', label: 'Pengguna', icon: 'users' as IconName, visible: auth.can('users.manage') },
-        {
-          name: 'master.document-types',
-          label: 'Jenis Dokumen',
-          icon: 'tag' as IconName,
-          visible: auth.can('document-types.manage'),
-        },
-      ],
+        { name: 'master.users', label: 'Pengguna', icon: Users, visible: auth.can('users.manage') },
+        { name: 'master.document-types', label: 'Jenis Dokumen', icon: Tags, visible: auth.can('document-types.manage') },
+      ] as NavItem[],
     },
   ]
     .map((group) => ({ ...group, items: group.items.filter((item) => item.visible) }))
     .filter((group) => group.items.length > 0),
 )
+
+const initials = computed(() =>
+  (auth.user?.name ?? '?')
+    .split(' ')
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join(''),
+)
 </script>
 
 <template>
-  <!-- Latar gelap hanya muncul pada layar sempit, saat menu ditarik keluar. -->
-  <div
-    v-if="open"
-    class="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
-    aria-hidden="true"
-    @click="emit('close')"
-  />
+  <Transition
+    enter-active-class="transition-opacity duration-200"
+    enter-from-class="opacity-0"
+    leave-active-class="transition-opacity duration-150"
+    leave-to-class="opacity-0"
+  >
+    <div v-if="open" class="fixed inset-0 z-30 bg-gray-900/40 lg:hidden" aria-hidden="true" @click="emit('close')" />
+  </Transition>
 
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 flex w-66 flex-col border-r border-gray-200 bg-white transition-transform duration-250 ease-out lg:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full'"
   >
-    <div class="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-      <div
-        class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white"
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 shadow-card"
         aria-hidden="true"
       >
-        SI
-      </div>
+        <ClipboardCheck :size="21" class="text-white" />
+      </span>
       <div class="min-w-0">
-        <p class="truncate text-sm font-semibold text-slate-900">Persetujuan Dokumen</p>
-        <p class="truncate text-xs text-slate-500">{{ auth.user?.role_label ?? '—' }}</p>
+        <p class="truncate text-sm font-semibold tracking-tight text-gray-900">Persetujuan Dokumen</p>
+        <p class="truncate text-xs text-gray-500">Sistem Informasi</p>
       </div>
 
       <button
         type="button"
-        class="ml-auto rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 lg:hidden"
+        class="ml-auto rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 lg:hidden"
         aria-label="Tutup menu"
         @click="emit('close')"
       >
-        <AppIcon name="close" />
+        <X :size="18" />
       </button>
     </div>
 
-    <nav class="flex-1 overflow-y-auto px-3 py-4">
-      <div v-for="group in groups" :key="group.title" class="mb-5">
-        <p class="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+    <nav class="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
+      <div v-for="(group, index) in groups" :key="group.title ?? index">
+        <p v-if="group.title" class="mb-2 px-3 text-[11px] font-semibold tracking-wider text-gray-400 uppercase">
           {{ group.title }}
         </p>
-        <ul class="space-y-0.5">
+        <ul class="space-y-1">
           <li v-for="item in group.items" :key="item.name">
             <RouterLink
               :to="{ name: item.name }"
-              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-              active-class="bg-indigo-50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-700"
+              class="group relative flex items-center gap-3 rounded-lg py-2.5 pr-3 pl-3.5 text-sm font-medium text-gray-600 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900"
+              active-class="!bg-brand-50 !text-brand-700 [&>span:first-child]:opacity-100"
               @click="emit('close')"
             >
-              <AppIcon :name="item.icon" />
+              <!-- Penanda tegak menegaskan menu yang sedang terbuka. -->
+              <span
+                class="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-600 opacity-0 transition-opacity duration-150"
+                aria-hidden="true"
+              />
+              <component :is="item.icon" :size="20" class="shrink-0" aria-hidden="true" />
               {{ item.label }}
             </RouterLink>
           </li>
@@ -140,10 +145,18 @@ const groups = computed<NavGroup[]>(() =>
       </div>
     </nav>
 
-    <div class="border-t border-slate-200 px-3 py-3">
-      <div class="rounded-lg px-3 py-2">
-        <p class="truncate text-sm font-medium text-slate-900">{{ auth.user?.name }}</p>
-        <p class="truncate text-xs text-slate-500">{{ auth.user?.email }}</p>
+    <div class="border-t border-gray-100 p-3">
+      <div class="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2.5">
+        <span
+          class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[13px] font-semibold text-brand-700"
+          aria-hidden="true"
+        >
+          {{ initials }}
+        </span>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-medium text-gray-900">{{ auth.user?.name }}</p>
+          <p class="truncate text-xs text-gray-500">{{ auth.user?.role_label }}</p>
+        </div>
       </div>
     </div>
   </aside>

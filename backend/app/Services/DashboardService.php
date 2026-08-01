@@ -77,6 +77,15 @@ class DashboardService
             'status_breakdown' => $this->statusBreakdown($byStatus),
             'monthly_trend' => $this->monthlyTrend(fn (Builder $query) => $query->ownedBy($user)),
             'recent' => $this->recentApplications(fn (Builder $query) => $query->ownedBy($user)),
+            // Berkas yang menunggu tindakan pemohon ditonjolkan, sebab
+            // inilah satu-satunya hal yang dapat ia kerjakan sekarang.
+            'needs_action' => $this->recentApplications(fn (Builder $query) => $query
+                ->ownedBy($user)
+                ->whereIn('status', [
+                    ApplicationStatus::Draft->value,
+                    ApplicationStatus::RevisionRequested->value,
+                ])),
+            'trend_delta' => $this->monthOverMonthDelta(fn (Builder $query) => $query->ownedBy($user)),
         ];
     }
 
@@ -123,7 +132,39 @@ class DashboardService
                 ->all(),
             'monthly_trend' => $this->monthlyTrend(),
             'recent' => $this->recentApplications(fn (Builder $query) => $query->openQueue()),
+            // Berkas yang ada di meja penilai, yaitu daftar kerja hari ini.
+            'my_desk' => $this->recentApplications(fn (Builder $query) => $query
+                ->assignedTo($user)
+                ->where('status', ApplicationStatus::UnderReview->value)),
+            'recently_reviewed' => $this->recentDecisions($user),
+            'trend_delta' => $this->decisionDelta($user),
         ];
+    }
+
+    /**
+     * Lima keputusan terakhir yang ditetapkan seorang penilai.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function recentDecisions(User $reviewer): array
+    {
+        return ApplicationReview::query()
+            ->where('reviewer_id', $reviewer->id)
+            ->decisions()
+            ->with('application:id,code,title')
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn (ApplicationReview $review): array => [
+                'id' => $review->id,
+                'application_id' => $review->application_id,
+                'code' => $review->application?->code,
+                'title' => $review->application?->title,
+                'decision' => $review->decision?->value,
+                'decision_label' => $review->decision?->label(),
+                'created_at' => $review->created_at,
+            ])
+            ->all();
     }
 
     /**
@@ -160,7 +201,110 @@ class DashboardService
             'status_breakdown' => $this->statusBreakdown($byStatus),
             'monthly_trend' => $this->monthlyTrend(),
             'recent' => $this->recentApplications(),
+            'document_type_distribution' => $this->documentTypeDistribution(),
+            'top_reviewers' => $this->topReviewers(),
+            'trend_delta' => $this->monthOverMonthDelta(),
         ];
+    }
+
+    /**
+     * Sebaran permohonan menurut jenis dokumen yang dimohonkan.
+     *
+     * @return list<array{label: string, total: int}>
+     */
+    private function documentTypeDistribution(): array
+    {
+        return Application::query()
+            ->toBase()
+            ->join('document_types', 'document_types.id', '=', 'applications.document_type_id')
+            ->selectRaw('document_types.name as label, count(*) as total')
+            ->groupBy('document_types.name')
+            ->orderByDesc('total')
+            ->limit(6)
+            ->get()
+            ->map(fn ($row): array => ['label' => (string) $row->label, 'total' => (int) $row->total])
+            ->all();
+    }
+
+    /**
+     * Penilai dengan keputusan terbanyak, dipakai memantau sebaran beban kerja.
+     *
+     * @return list<array{name: string, total: int}>
+     */
+    private function topReviewers(): array
+    {
+        return ApplicationReview::query()
+            ->toBase()
+            ->join('users', 'users.id', '=', 'application_reviews.reviewer_id')
+            ->whereNotNull('application_reviews.decision')
+            ->selectRaw('users.name, count(*) as total')
+            ->groupBy('users.name')
+            ->orderByDesc('total')
+            ->limit(5)
+            ->get()
+            ->map(fn ($row): array => ['name' => (string) $row->name, 'total' => (int) $row->total])
+            ->all();
+    }
+
+    /**
+     * Selisih jumlah permohonan bulan berjalan dibanding bulan sebelumnya.
+     *
+     * @param  (Closure(Builder<Application>): mixed)|null  $scope
+     */
+    private function monthOverMonthDelta(?callable $scope = null): ?int
+    {
+        return $this->periodDelta(function (Carbon $start, Carbon $end) use ($scope): int {
+            $query = Application::query()->whereBetween('created_at', [$start, $end]);
+
+            if ($scope !== null) {
+                $scope($query);
+            }
+
+            return $query->count();
+        });
+    }
+
+    /**
+     * Selisih jumlah keputusan penilai bulan berjalan dibanding bulan sebelumnya.
+     */
+    private function decisionDelta(User $reviewer): ?int
+    {
+        return $this->periodDelta(fn (Carbon $start, Carbon $end): int => ApplicationReview::query()
+            ->where('reviewer_id', $reviewer->id)
+            ->decisions()
+            ->whereBetween('created_at', [$start, $end])
+            ->count());
+    }
+
+    /**
+     * Persentase perubahan antara bulan berjalan dan bulan sebelumnya.
+     *
+     * Yang dibandingkan adalah rentang hari yang sama panjangnya: tanggal 1
+     * sampai hari ini, terhadap tanggal 1 sampai tanggal yang sama bulan lalu.
+     * Membandingkan bulan berjalan yang baru beberapa hari dengan bulan lalu
+     * yang utuh akan selalu terlihat menurun tajam, dan itu menyesatkan.
+     *
+     * Bernilai null bila periode pembanding kosong, sebab persentase
+     * perubahan dari nol tidak bermakna.
+     *
+     * @param  Closure(Carbon, Carbon): int  $countBetween
+     */
+    private function periodDelta(callable $countBetween): ?int
+    {
+        $now = Carbon::now();
+        $dayOfMonth = $now->day;
+
+        $previousStart = $now->copy()->subMonthNoOverflow()->startOfMonth();
+        // Bulan sebelumnya bisa lebih pendek, sehingga tanggal akhirnya dijaga
+        // agar tidak melewati akhir bulan tersebut.
+        $previousEnd = $previousStart->copy()
+            ->addDays(min($dayOfMonth, $previousStart->daysInMonth) - 1)
+            ->endOfDay();
+
+        $current = $countBetween($now->copy()->startOfMonth(), $now);
+        $previous = $countBetween($previousStart, $previousEnd);
+
+        return $previous === 0 ? null : (int) round((($current - $previous) / $previous) * 100);
     }
 
     /**

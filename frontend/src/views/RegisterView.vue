@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ArrowLeft, Building2, KeyRound, Mail, Phone, UserPlus } from '@lucide/vue'
 
 import AlertMessage from '@/components/AlertMessage.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import FormField from '@/components/FormField.vue'
 import { readErrorMessage, readValidationErrors } from '@/services/http'
 import { useAuthStore } from '@/stores/auth'
@@ -33,7 +35,7 @@ async function handleSubmit(): Promise<void> {
     await router.push({ name: 'dashboard' })
   } catch (error) {
     errors.value = readValidationErrors(error)
-    message.value = readErrorMessage(error, 'Pendaftaran gagal. Silakan periksa kembali isian Anda.')
+    message.value = readErrorMessage(error, 'Pendaftaran gagal. Periksa kembali isian Anda.')
   } finally {
     submitting.value = false
   }
@@ -41,95 +43,108 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center px-6 py-12">
-    <div class="w-full max-w-xl">
-      <div class="mb-8 text-center">
-        <h1 class="text-xl font-semibold text-slate-900">Pendaftaran Pemohon</h1>
-        <p class="mt-1 text-sm text-slate-500">
-          Akun penilai dan administrator diterbitkan oleh administrator sistem
+  <div class="min-h-screen px-6 py-10 sm:py-16">
+    <div class="mx-auto max-w-xl">
+      <RouterLink
+        :to="{ name: 'login' }"
+        class="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-gray-500 transition hover:text-gray-900"
+      >
+        <ArrowLeft :size="16" aria-hidden="true" />
+        Kembali ke halaman masuk
+      </RouterLink>
+
+      <header class="mt-6">
+        <h1 class="text-page font-semibold tracking-tight text-gray-900">Pendaftaran Pemohon</h1>
+        <p class="mt-1.5 text-sm leading-relaxed text-gray-500">
+          Akun penilai dan administrator diterbitkan oleh administrator sistem, tidak melalui halaman ini.
         </p>
-      </div>
+      </header>
 
       <form
-        class="space-y-5 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
+        class="mt-8 rounded-xl border border-gray-200/80 bg-white shadow-card"
         novalidate
         @submit.prevent="handleSubmit"
       >
-        <AlertMessage v-if="message">{{ message }}</AlertMessage>
+        <div class="space-y-5 px-6 py-6 sm:px-8">
+          <AlertMessage v-if="message">{{ message }}</AlertMessage>
 
-        <FormField
-          id="name"
-          v-model="form.name"
-          label="Nama Lengkap"
-          autocomplete="name"
-          required
-          :errors="errors.name"
-        />
-
-        <div class="grid gap-5 sm:grid-cols-2">
           <FormField
-            id="email"
-            v-model="form.email"
-            label="Surel"
-            type="email"
-            autocomplete="email"
+            id="name"
+            v-model="form.name"
+            label="Nama Lengkap"
+            autocomplete="name"
+            placeholder="Nama sesuai identitas"
             required
-            :errors="errors.email"
+            :errors="errors.name"
           />
+
+          <div class="grid gap-5 sm:grid-cols-2">
+            <FormField
+              id="email"
+              v-model="form.email"
+              label="Surel"
+              type="email"
+              autocomplete="email"
+              :icon="Mail"
+              required
+              :errors="errors.email"
+            />
+            <FormField
+              id="phone"
+              v-model="form.phone"
+              label="Nomor Telepon"
+              autocomplete="tel"
+              placeholder="08xxxxxxxxxx"
+              :icon="Phone"
+              :errors="errors.phone"
+            />
+          </div>
+
           <FormField
-            id="phone"
-            v-model="form.phone"
-            label="Nomor Telepon"
-            autocomplete="tel"
-            placeholder="08xxxxxxxxxx"
-            :errors="errors.phone"
+            id="institution"
+            v-model="form.institution"
+            label="Instansi atau Perusahaan"
+            autocomplete="organization"
+            :icon="Building2"
+            hint="Nama badan usaha yang Anda wakili, bila ada."
+            :errors="errors.institution"
           />
+
+          <div class="border-t border-gray-100 pt-5">
+            <div class="grid gap-5 sm:grid-cols-2">
+              <FormField
+                id="password"
+                v-model="form.password"
+                label="Kata Sandi"
+                type="password"
+                autocomplete="new-password"
+                :icon="KeyRound"
+                hint="Minimal 8 karakter, memuat huruf dan angka."
+                required
+                :errors="errors.password"
+              />
+              <FormField
+                id="password_confirmation"
+                v-model="form.password_confirmation"
+                label="Konfirmasi Kata Sandi"
+                type="password"
+                autocomplete="new-password"
+                :icon="KeyRound"
+                required
+              />
+            </div>
+          </div>
         </div>
 
-        <FormField
-          id="institution"
-          v-model="form.institution"
-          label="Instansi atau Perusahaan"
-          autocomplete="organization"
-          :errors="errors.institution"
-        />
-
-        <div class="grid gap-5 sm:grid-cols-2">
-          <FormField
-            id="password"
-            v-model="form.password"
-            label="Kata Sandi"
-            type="password"
-            autocomplete="new-password"
-            required
-            :errors="errors.password"
-          />
-          <FormField
-            id="password_confirmation"
-            v-model="form.password_confirmation"
-            label="Konfirmasi Kata Sandi"
-            type="password"
-            autocomplete="new-password"
-            required
-          />
-        </div>
-
-        <p class="text-xs text-slate-500">Kata sandi minimal 8 karakter serta memuat huruf dan angka.</p>
-
-        <button
-          type="submit"
-          class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-          :disabled="submitting"
-        >
-          {{ submitting ? 'Memproses…' : 'Daftar' }}
-        </button>
-
-        <p class="text-center text-sm text-slate-600">
-          Sudah punya akun?
-          <RouterLink :to="{ name: 'login' }" class="font-medium text-indigo-600 hover:underline">
-            Masuk di sini
+        <footer class="flex items-center justify-end gap-3 rounded-b-xl border-t border-gray-100 bg-gray-50/60 px-6 py-4 sm:px-8">
+          <RouterLink :to="{ name: 'login' }">
+            <BaseButton variant="ghost">Batal</BaseButton>
           </RouterLink>
-        </p>
+          <BaseButton type="submit" variant="primary" :loading="submitting">
+            <template #icon><UserPlus :size="17" /></template>
+            {{ submitting ? 'Memproses' : 'Daftar' }}
+          </BaseButton>
+        </footer>
       </form>
     </div>
   </div>
