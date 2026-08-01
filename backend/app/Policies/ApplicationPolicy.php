@@ -19,22 +19,22 @@ class ApplicationPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->can(Permission::ViewAnyApplication->value)
-            || $user->can(Permission::ViewOwnApplication->value);
+        return $user->hasAbility(Permission::ViewAnyApplication)
+            || $user->hasAbility(Permission::ViewOwnApplication);
     }
 
     public function view(User $user, Application $application): bool
     {
-        if ($user->can(Permission::ViewAnyApplication->value)) {
+        if ($user->hasAbility(Permission::ViewAnyApplication)) {
             return true;
         }
 
-        return $this->owns($user, $application) && $user->can(Permission::ViewOwnApplication->value);
+        return $this->owns($user, $application) && $user->hasAbility(Permission::ViewOwnApplication);
     }
 
     public function create(User $user): bool
     {
-        return $user->can(Permission::CreateApplication->value);
+        return $user->hasAbility(Permission::CreateApplication);
     }
 
     /**
@@ -44,7 +44,7 @@ class ApplicationPolicy
     public function update(User $user, Application $application): bool
     {
         return $this->owns($user, $application)
-            && $user->can(Permission::UpdateApplication->value)
+            && $user->hasAbility(Permission::UpdateApplication)
             && $application->status->isEditableByApplicant();
     }
 
@@ -54,14 +54,14 @@ class ApplicationPolicy
     public function delete(User $user, Application $application): bool
     {
         return $this->owns($user, $application)
-            && $user->can(Permission::DeleteApplication->value)
+            && $user->hasAbility(Permission::DeleteApplication)
             && $application->status === ApplicationStatus::Draft;
     }
 
     public function submit(User $user, Application $application): bool
     {
         return $this->owns($user, $application)
-            && $user->can(Permission::SubmitApplication->value)
+            && $user->hasAbility(Permission::SubmitApplication)
             && $application->status->isEditableByApplicant();
     }
 
@@ -86,7 +86,7 @@ class ApplicationPolicy
      */
     public function claim(User $user, Application $application): bool
     {
-        if (!$user->can(Permission::ClaimReview->value)) {
+        if (!$user->hasAbility(Permission::ClaimReview)) {
             return false;
         }
 
@@ -99,7 +99,7 @@ class ApplicationPolicy
 
     public function release(User $user, Application $application): bool
     {
-        return $user->can(Permission::ReleaseReview->value) && $this->holds($user, $application);
+        return $user->hasAbility(Permission::ReleaseReview) && $this->holds($user, $application);
     }
 
     /**
@@ -108,13 +108,13 @@ class ApplicationPolicy
      */
     public function forceRelease(User $user, Application $application): bool
     {
-        return $user->can(Permission::ForceReleaseApplication->value)
+        return $user->hasAbility(Permission::ForceReleaseApplication)
             && $application->status === ApplicationStatus::UnderReview;
     }
 
     public function comment(User $user, Application $application): bool
     {
-        return $user->can(Permission::CommentReview->value) && $this->holds($user, $application);
+        return $user->hasAbility(Permission::CommentReview) && $this->holds($user, $application);
     }
 
     /**

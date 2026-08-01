@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Permission;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -50,6 +51,25 @@ class User extends Authenticatable
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class, 'applicant_id');
+    }
+
+    /**
+     * Hasil pemeriksaan hak akses selama satu permintaan.
+     *
+     * @var array<string, bool>
+     */
+    private array $abilityCache = [];
+
+    /**
+     * Memeriksa kepemilikan sebuah hak akses, dengan hasil yang diingat.
+     *
+     * Daftar permohonan memeriksa beberapa hak akses untuk setiap barisnya.
+     * Tanpa pengingatan ini, satu halaman berisi seratus baris menghasilkan
+     * ratusan penelusuran hak akses yang jawabannya selalu sama.
+     */
+    public function hasAbility(Permission $permission): bool
+    {
+        return $this->abilityCache[$permission->value] ??= $this->can($permission->value);
     }
 
     /**
