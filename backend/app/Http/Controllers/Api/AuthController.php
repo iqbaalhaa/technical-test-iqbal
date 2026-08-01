@@ -43,7 +43,7 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => new UserResource($request->user()),
+            'data' => new UserResource($this->withAccessRelations($request->user())),
         ]);
     }
 
@@ -62,7 +62,16 @@ class AuthController extends Controller
         return response()->json([
             'message' => $message,
             'token' => $this->auth->issueToken($user),
-            'data' => new UserResource($user),
+            'data' => new UserResource($this->withAccessRelations($user)),
         ], $status);
+    }
+
+    /**
+     * Klien membutuhkan peran dan hak akses untuk menyusun menunya, sehingga
+     * kedua relasi itu dimuat lebih dahulu alih-alih diambil belakangan.
+     */
+    private function withAccessRelations(User $user): User
+    {
+        return $user->loadMissing(['roles', 'permissions']);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\PaginatesResults;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Application\StoreApplicationRequest;
 use App\Http\Requests\Application\UpdateApplicationRequest;
@@ -18,6 +19,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ApplicationController extends Controller
 {
+    use PaginatesResults;
+
     public function __construct(
         private readonly ApplicationService $applications,
         private readonly ApplicationStatusService $status,
@@ -28,13 +31,11 @@ class ApplicationController extends Controller
     {
         $this->authorize('viewAny', Application::class);
 
-        $applications = $this->query
+        $applications = $this->paginated($request, $this->query
             ->build($request->user(), $request->query())
             ->with(['documentType', 'applicant:id,name,institution', 'reviewer:id,name'])
             ->withCount('documents')
-            ->latest('id')
-            ->paginate(perPage: $request->integer('per_page', 15), page: $request->integer('page', 1))
-            ->withQueryString();
+            ->latest('id'));
 
         return ApplicationResource::collection($applications);
     }

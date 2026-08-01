@@ -48,13 +48,13 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Akun pengguna berhasil dibuat.',
-            'data' => new UserResource($user),
+            'data' => new UserResource($user->loadMissing(['roles', 'permissions'])),
         ], JsonResponse::HTTP_CREATED);
     }
 
     public function show(User $user): JsonResponse
     {
-        return response()->json(['data' => new UserResource($user)]);
+        return response()->json(['data' => new UserResource($user->loadMissing(['roles', 'permissions']))]);
     }
 
     public function update(UpdateUserRequest $request, User $user): JsonResponse
@@ -63,7 +63,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Akun pengguna berhasil diperbarui.',
-            'data' => new UserResource($user),
+            'data' => new UserResource($user->loadMissing(['roles', 'permissions'])),
         ]);
     }
 

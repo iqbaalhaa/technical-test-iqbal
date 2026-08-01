@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\PaginatesResults;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Application\ReviewHistoryRequest;
 use App\Http\Requests\Application\StoreDecisionRequest;
@@ -27,6 +28,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  */
 class ReviewController extends Controller
 {
+    use PaginatesResults;
+
     public function __construct(
         private readonly ApplicationReviewService $reviews,
         private readonly ApplicationStatusService $status,
@@ -53,11 +56,9 @@ class ReviewController extends Controller
                     ->where('code', 'ilike', $keyword)
                     ->orWhere('title', 'ilike', $keyword));
             })
-            ->latest('id')
-            ->paginate(perPage: $request->integer('per_page', 15), page: $request->integer('page', 1))
-            ->withQueryString();
+            ->latest('id');
 
-        return ApplicationReviewResource::collection($reviews);
+        return ApplicationReviewResource::collection($this->paginated($request, $reviews));
     }
 
     /**
