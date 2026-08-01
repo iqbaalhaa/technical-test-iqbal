@@ -8,12 +8,15 @@ use App\Enums\ApplicationStatus;
 use App\Enums\LogAction;
 use App\Enums\ReviewDecision;
 use App\Enums\UserRole;
+use App\Models\Application;
 use App\Models\DocumentType;
 use App\Models\User;
+use App\Notifications\ApplicationStatusChanged;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -281,6 +284,46 @@ class PerformanceDatasetSeeder extends Seeder
 
             DB::table('applications')->whereIn('id', $ids)->update(['reviewer_id' => $reviewer]);
             DB::table('application_reviews')->whereIn('application_id', $ids)->update(['reviewer_id' => $reviewer]);
+        }
+
+        $this->seedNotificationsFor($applicant);
+    }
+
+    /**
+     * Menanam beberapa pemberitahuan untuk akun bawaan.
+     *
+     * Dikirim langsung tanpa melewati antrean, sebab seeder tidak dijalankan
+     * bersamaan dengan pekerja antrean. Bentuk pesannya tetap dihasilkan
+     * kelas notifikasi yang sama dengan yang dipakai aplikasi.
+     */
+    private function seedNotificationsFor(?int $applicantId): void
+    {
+        if ($applicantId === null) {
+            return;
+        }
+
+        $applicant = User::find($applicantId);
+
+        if ($applicant === null) {
+            return;
+        }
+
+        $applications = Application::query()
+            ->where('applicant_id', $applicantId)
+            ->whereIn('status', [
+                ApplicationStatus::RevisionRequested->value,
+                ApplicationStatus::Approved->value,
+                ApplicationStatus::Rejected->value,
+            ])
+            ->latest('id')
+            ->limit(4)
+            ->get();
+
+        foreach ($applications as $application) {
+            Notification::sendNow(
+                $applicant,
+                new ApplicationStatusChanged($application, $application->status, 'Contoh catatan dari penilai.'),
+            );
         }
     }
 
