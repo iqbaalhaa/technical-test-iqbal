@@ -152,6 +152,10 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Pemberitahuan hanya dikirim kepada pihak yang perlu bertindak.** Keputusan penilaian ditujukan kepada pemohon, sedangkan perbaikan yang dikirim ulang ditujukan kepada penilai yang menangani berkas itu saja — bukan disiarkan ke seluruh penilai. Pengiriman pertama ke antrean bersama sengaja tidak menghasilkan pemberitahuan, sebab berkasnya sudah terlihat pada antrean. Pelaku perubahan tidak pernah diberi tahu atas tindakannya sendiri. Pengiriman dilakukan setelah transaksi basis data berhasil disimpan, agar tidak ada pesan yang terlanjur terkirim untuk perubahan yang ternyata dibatalkan.
 
+**Ekspor daftar dikerjakan di latar belakang, cetak satu berkas tidak.** Daftar permohonan dapat mencapai puluhan ribu baris, sehingga pembuatannya dititipkan ke antrean dan permintaannya cukup dijawab dengan tanda terima; pemintanya menanyakan kemajuannya belakangan. Sebaliknya, mencetak rincian satu permohonan ke PDF hanya menyentuh satu baris sehingga langsung dikirim sebagai balasan. Pembacaan barisnya memakai `FromQuery`, bukan memuat seluruh data ke memori lebih dahulu.
+
+**Penyaringan daftar permohonan hidup di satu tempat.** Endpoint daftar dan proses ekspor sama-sama memakai `ApplicationQuery`. Kalau aturan penyaringan dan batas keterlihatan ditulis dua kali, cepat atau lambat berkas ekspor akan memuat baris yang tidak boleh dilihat pemintanya. Ada pengujian yang memastikan ekspor milik pemohon hanya memuat permohonannya sendiri.
+
 **Log audit bersifat hanya-tambah.** Baris pada tabel log tidak pernah diperbarui maupun dihapus. Tabel inilah yang tumbuh paling cepat, sehingga desain indeksnya diperhatikan sejak awal.
 
 **Riwayat dibaca dengan jumlah kueri tetap.** Pengelompokan dokumen dan catatan per revisi dikerjakan di memori setelah dua kueri, bukan dengan mengueri ulang untuk tiap revisi. Ada pengujian yang menghitung jumlah kueri pada permohonan dengan tujuh revisi untuk memastikan angkanya tidak ikut bertambah.
@@ -298,6 +302,11 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `GET` | `/applications/{id}/reviews` | Pemilik / Penilai | Catatan dan keputusan penilaian |
 | `GET` | `/applications/{id}/revisions` | Pemilik / Penilai | Dokumen dan catatan dikelompokkan per revisi |
 | `GET` | `/reviews/history` | Penilai / Admin | Histori seluruh penilaian; filter `decision`, `reviewer_id`, `from`, `to`, `q` |
+| `POST` | `/exports` | Token | Meminta ekspor daftar permohonan ke Excel; dijawab `202` |
+| `GET` | `/exports` | Token | Daftar permintaan ekspor milik sendiri |
+| `GET` | `/exports/{id}` | Pemilik | Kemajuan pembuatan berkas |
+| `GET` | `/exports/{id}/download` | Pemilik | Mengunduh berkas Excel setelah selesai |
+| `GET` | `/applications/{id}/pdf` | Pemilik / Penilai | Mencetak rincian permohonan ke PDF |
 | `GET` | `/master/document-types` | Admin | Daftar jenis dokumen, mendukung `q`, `is_active`, `per_page` |
 | `POST` | `/master/document-types` | Admin | Menambah jenis dokumen |
 | `PUT` | `/master/document-types/{id}` | Admin | Mengubah jenis dokumen |
@@ -371,7 +380,7 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
 - [x] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
 - [x] **Tahap 6** — Dashboard beserta cache agregasi
-- [ ] **Tahap 7** — Ekspor laporan Excel dan PDF melalui antrean
+- [x] **Tahap 7** — Pemberitahuan berantrean, ekspor Excel, dan cetak PDF
 - [ ] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
 - [x] **Tahap 9** — Fondasi frontend dan autentikasi
 - [ ] **Tahap 10** — Antarmuka modul pemohon

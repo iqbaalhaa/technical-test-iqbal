@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Application\StoreApplicationRequest;
 use App\Http\Requests\Application\UpdateApplicationRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
+use App\Queries\ApplicationQuery;
 use App\Services\ApplicationService;
 use App\Services\ApplicationStatusService;
 use Illuminate\Http\JsonResponse;
@@ -21,28 +21,20 @@ class ApplicationController extends Controller
     public function __construct(
         private readonly ApplicationService $applications,
         private readonly ApplicationStatusService $status,
+        private readonly ApplicationQuery $query,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', Application::class);
 
-        $user = $request->user();
-
-        $applications = Application::query()
-            // Pemohon hanya melihat berkasnya sendiri; penilai dan admin
-            // melihat seluruh permohonan.
-            ->unless($user->can(Permission::ViewAnyApplication->value), fn ($query) => $query->ownedBy($user))
+        $applications = $this->query
+            ->build($request->user(), $request->query())
             ->with(['documentType', 'applicant:id,name,institution', 'reviewer:id,name'])
             ->withCount('documents')
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
-            ->when($request->filled('document_type_id'), fn ($query) => $query->where('document_type_id', $request->integer('document_type_id')))
-            ->when($request->filled('q'), function ($query) use ($request): void {
-                $keyword = '%'.$request->string('q').'%';
-                $query->where(fn ($inner) => $inner->where('title', 'ilike', $keyword)->orWhere('code', 'ilike', $keyword));
-            })
             ->latest('id')
-            ->paginate(perPage: $request->integer('per_page', 15), page: $request->integer('page', 1));
+            ->paginate(perPage: $request->integer('per_page', 15), page: $request->integer('page', 1))
+            ->withQueryString();
 
         return ApplicationResource::collection($applications);
     }

@@ -6,8 +6,10 @@ use App\Enums\Permission;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\ApplicationDocumentController;
 use App\Http\Controllers\Api\ApplicationHistoryController;
+use App\Http\Controllers\Api\ApplicationPdfController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\MasterData\DocumentTypeController;
 use App\Http\Controllers\Api\MasterData\UserController;
 use App\Http\Controllers\Api\NotificationController;
@@ -67,6 +69,19 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->name('applications.documents.destroy');
     Route::get('applications/{application}/documents/{document}/download', [ApplicationDocumentController::class, 'download'])
         ->name('applications.documents.download');
+
+    /*
+     * Ekspor laporan. Daftar permohonan dibuat di latar belakang karena
+     * jumlah barisnya dapat sangat besar, sedangkan rincian satu permohonan
+     * cukup ringan untuk dikirim langsung.
+     */
+    Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
+    Route::post('exports', [ExportController::class, 'store'])->name('exports.store');
+    Route::get('exports/{export}', [ExportController::class, 'show'])->name('exports.show');
+    Route::get('exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
+
+    Route::get('applications/{application}/pdf', ApplicationPdfController::class)
+        ->name('applications.pdf');
 
     /*
      * Riwayat permohonan. Ketiganya memakai otorisasi yang sama dengan
