@@ -70,14 +70,10 @@ function goToPage(next: number): void {
 </script>
 
 <template>
-  <AppLayout>
-    <header class="mb-6">
-      <h1 class="text-2xl font-semibold text-slate-900">Antrean Penilaian</h1>
-      <p class="mt-1 text-sm text-slate-600">
-        Ambil permohonan dari antrean bersama. Berkas yang sudah Anda ambil terkunci bagi penilai lain.
-      </p>
-    </header>
-
+  <AppLayout
+    title="Antrean Penilaian"
+    description="Ambil permohonan dari antrean bersama. Berkas yang Anda ambil terkunci bagi penilai lain."
+  >
     <div class="mb-4 flex gap-1 border-b border-slate-200">
       <button
         v-for="item in tabs"

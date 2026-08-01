@@ -106,24 +106,20 @@ async function requestExport(): Promise<void> {
 </script>
 
 <template>
-  <AppLayout>
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-semibold text-slate-900">Histori Penilaian</h1>
-        <p class="mt-1 text-sm text-slate-600">
-          Seluruh catatan dan keputusan penilaian yang tercatat pada sistem.
-        </p>
-      </div>
-
+  <AppLayout
+    title="Histori Penilaian"
+    description="Seluruh catatan dan keputusan penilaian yang tercatat pada sistem."
+  >
+    <template #actions>
       <button
         type="button"
-        class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+        class="mr-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
         :disabled="exporting"
         @click="requestExport"
       >
-        {{ exporting ? 'Menyiapkan berkas…' : 'Ekspor Permohonan (Excel)' }}
+        {{ exporting ? 'Menyiapkan…' : 'Ekspor Excel' }}
       </button>
-    </header>
+    </template>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-4">
       <input

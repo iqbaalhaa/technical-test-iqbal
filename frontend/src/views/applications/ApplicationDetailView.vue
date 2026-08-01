@@ -110,10 +110,18 @@ async function downloadPdf(): Promise<void> {
 </script>
 
 <template>
-  <AppLayout>
-    <RouterLink :to="{ name: 'applications.index' }" class="text-sm text-slate-500 hover:text-slate-700">
-      &larr; Kembali ke daftar
-    </RouterLink>
+  <AppLayout
+    :title="application?.title ?? 'Detail Permohonan'"
+    :description="application ? `${application.code} · ${application.revision_label}` : undefined"
+  >
+    <template #actions>
+      <RouterLink
+        :to="{ name: 'applications.index' }"
+        class="mr-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+      >
+        Kembali
+      </RouterLink>
+    </template>
 
     <p v-if="error" class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
       {{ error }}
@@ -124,16 +132,8 @@ async function downloadPdf(): Promise<void> {
     </div>
 
     <template v-else-if="application">
-      <header class="mt-3 mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-2xl font-semibold text-slate-900">{{ application.title }}</h1>
-            <StatusBadge :status="application.status" :label="application.status_label" />
-          </div>
-          <p class="mt-1 font-mono text-sm text-slate-500">
-            {{ application.code }} · {{ application.revision_label }}
-          </p>
-        </div>
+      <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <StatusBadge :status="application.status" :label="application.status_label" />
 
         <div class="flex flex-wrap gap-2">
           <button
@@ -221,7 +221,7 @@ async function downloadPdf(): Promise<void> {
 
             <ol v-if="tab === 'timeline'" class="relative space-y-5 border-l border-slate-200 pl-5">
               <li v-for="entry in timeline" :key="entry.id" class="relative">
-                <span class="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-indigo-500 ring-4 ring-white" />
+                <span class="absolute left-[-1.4rem] top-1.5 size-2.5 rounded-full bg-indigo-500 ring-4 ring-white" />
                 <p class="text-sm font-medium text-slate-800">{{ entry.action_label }}</p>
                 <p class="text-xs text-slate-500">
                   {{ entry.actor?.name ?? 'Sistem' }} · {{ formatDateTime(entry.created_at) }}
