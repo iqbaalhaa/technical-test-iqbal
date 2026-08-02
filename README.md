@@ -296,6 +296,8 @@ technical-test-iqbal/
 
 Pemisahan ini disengaja: **controller tidak memuat logika bisnis, model tidak memuat aturan otorisasi.** Seluruh perubahan status permohonan hanya boleh melewati satu service terpusat, sehingga pencatatan riwayat dan pengiriman notifikasi tidak mungkin terlewat pada salah satu jalur.
 
+**Pemberitahuan baru diserahkan ke antrean setelah transaksi paling luar tersimpan.** Notifikasi `ApplicationStatusChanged` memakai kontrak `ShouldQueueAfterCommit`, bukan `ShouldQueue` biasa. Tanpa itu, keputusan penilaian yang dibatalkan di tengah jalan tetap menitipkan pesan ke Redis, sebab antrean tidak ikut dibatalkan oleh rollback basis data, dan pemohon menerima kabar atas persetujuan yang tidak pernah tersimpan. Perilaku ini dijaga `NotificationAfterCommitTest`.
+
 ### Bahasa Rupa
 
 Antarmuka disusun di atas sekumpulan token yang dituliskan sekali pada `src/assets/main.css`, lalu dipakai seluruh komponen. Warna, ukuran huruf, bayangan, dan cincin fokus tidak ditulis ulang per halaman.

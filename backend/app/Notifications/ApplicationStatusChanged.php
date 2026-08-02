@@ -7,7 +7,7 @@ namespace App\Notifications;
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -17,8 +17,23 @@ use Illuminate\Notifications\Notification;
  * pengiriman selesai. Isi pesannya disusun sesuai sudut pandang penerima:
  * pemohon perlu tahu apa yang harus dilakukan berikutnya, penilai perlu
  * tahu ada berkas yang kembali ke mejanya.
+ *
+ * Kontraknya ShouldQueueAfterCommit, bukan ShouldQueue biasa. Alasannya:
+ * ApplicationStatusService::transition() memang sudah mengirim pemberitahuan
+ * di luar transaksinya sendiri, tetapi pemanggilnya bisa saja membungkus
+ * transisi itu dalam transaksi yang lebih luas. ApplicationReviewService
+ * melakukan tepat hal itu. Bila transaksi luar tersebut dibatalkan, statusnya
+ * kembali seperti semula namun pesannya terlanjur masuk ke antrean, sebab
+ * Redis tidak ikut dibatalkan oleh rollback basis data. Penerimanya lalu
+ * membaca kabar yang tidak pernah terjadi.
+ *
+ * Kontrak ini menunda penyerahan job ke antrean sampai transaksi paling luar
+ * benar-benar tersimpan. Dipilih di sini, bukan lewat `after_commit` pada
+ * config/queue.php, karena cakupannya sesempit mungkin: hanya notifikasi
+ * inilah yang lahir dari dalam transaksi, sedangkan pekerjaan lain seperti
+ * ekspor Excel justru dimulai di luar transaksi dan tidak perlu ditunda.
  */
-class ApplicationStatusChanged extends Notification implements ShouldQueue
+class ApplicationStatusChanged extends Notification implements ShouldQueueAfterCommit
 {
     use Queueable;
 
