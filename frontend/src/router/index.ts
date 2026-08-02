@@ -118,7 +118,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} — SI Persetujuan Dokumen` : 'SI Persetujuan Dokumen'
+  document.title = to.meta.title ? `${to.meta.title} - SI Persetujuan Dokumen` : 'SI Persetujuan Dokumen'
 })
 
 export default router

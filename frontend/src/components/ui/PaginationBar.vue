@@ -55,7 +55,7 @@ const navButton =
       >
         1
       </button>
-      <span v-if="pages[0] !== undefined && pages[0] > 2" class="px-1 text-gray-400">…</span>
+      <span v-if="pages[0] !== undefined && pages[0] > 2" class="px-1 text-gray-400">...</span>
 
       <button
         v-for="page in pages"
@@ -73,7 +73,7 @@ const navButton =
         {{ page }}
       </button>
 
-      <span v-if="pages[pages.length - 1]! < meta.last_page - 1" class="px-1 text-gray-400">…</span>
+      <span v-if="pages[pages.length - 1]! < meta.last_page - 1" class="px-1 text-gray-400">...</span>
       <button
         v-if="pages[pages.length - 1]! < meta.last_page"
         type="button"

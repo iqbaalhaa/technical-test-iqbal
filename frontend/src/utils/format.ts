@@ -13,11 +13,11 @@ const dateOnly = new Intl.DateTimeFormat('id-ID', {
 })
 
 export function formatDateTime(value: string | null | undefined): string {
-  return value ? dateTime.format(new Date(value)) : '—'
+  return value ? dateTime.format(new Date(value)) : '-'
 }
 
 export function formatDate(value: string | null | undefined): string {
-  return value ? dateOnly.format(new Date(value)) : '—'
+  return value ? dateOnly.format(new Date(value)) : '-'
 }
 
 export function formatNumber(value: number): string {
