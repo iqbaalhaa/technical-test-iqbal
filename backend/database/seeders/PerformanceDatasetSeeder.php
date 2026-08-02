@@ -265,8 +265,8 @@ class PerformanceDatasetSeeder extends Seeder
     {
         $this->command?->getOutput()->writeln('  Melekatkan sebagian data pada akun bawaan');
 
-        $applicant = DB::table('users')->where('email', 'pemohon@persetujuan-dokumen.test')->value('id');
-        $reviewer = DB::table('users')->where('email', 'penilai@persetujuan-dokumen.test')->value('id');
+        $applicant = DB::table('users')->where('email', DefaultAccountSeeder::APPLICANT_EMAIL)->value('id');
+        $reviewer = DB::table('users')->where('email', DefaultAccountSeeder::REVIEWER_EMAIL)->value('id');
 
         if ($applicant !== null) {
             $ids = DB::table('applications')->inRandomOrder()->limit(24)->pluck('id');
