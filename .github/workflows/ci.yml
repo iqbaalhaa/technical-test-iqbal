@@ -1,0 +1,129 @@
+# Pemeriksaan otomatis untuk setiap perubahan.
+#
+# Dibagi menjadi dua pekerjaan yang berjalan berdampingan, karena backend dan
+# frontend tidak saling bergantung saat diperiksa. Kegagalan pada salah satunya
+# tetap menampilkan hasil dari yang lain, sehingga penyebabnya langsung terlihat
+# tanpa perlu menjalankan ulang.
+
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+
+# Dorongan baru pada cabang yang sama membatalkan pemeriksaan sebelumnya yang
+# masih berjalan, karena hasilnya sudah tidak relevan.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Pint dan PHPUnit)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        # Versi mayornya disamakan dengan basis data pengembangan agar perilaku
+        # yang diuji di sini sama dengan yang dijalankan di mesin lokal.
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: technical_test_iqbal_testing
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      # Nama basis datanya sudah ditentukan phpunit.xml. Yang perlu diberikan di
+      # sini hanya kredensial menuju layanan PostgreSQL di atas.
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Menyiapkan PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          # pdo_pgsql untuk basis data; zip dan gd dibutuhkan PhpSpreadsheet
+          # saat mengekspor Excel dan dompdf saat mencetak PDF.
+          extensions: bcmath, gd, intl, mbstring, pdo_pgsql, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Membaca lokasi cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Menggunakan kembali cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Memasang dependensi
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Menyiapkan berkas lingkungan
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Memeriksa gaya penulisan kode
+        # --test hanya melaporkan pelanggaran tanpa mengubah berkas, sehingga
+        # CI menolak kode yang belum dirapikan alih-alih diam-diam merapikannya.
+        run: ./vendor/bin/pint --test
+
+      - name: Menjalankan pengujian
+        run: php artisan test
+
+  frontend:
+    name: Frontend (type-check dan build)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Menyiapkan pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Menyiapkan Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Memasang dependensi
+        # --frozen-lockfile menolak berjalan bila pnpm-lock.yaml tidak sesuai
+        # dengan package.json, sehingga versi yang diuji pasti sama dengan
+        # versi yang tercatat di repositori.
+        run: pnpm install --frozen-lockfile
+
+      - name: Membangun aplikasi
+        # Skrip build sudah menjalankan type-check bersamaan dengan kompilasi
+        # Vite, jadi galat TypeScript ikut menggagalkan langkah ini.
+        run: pnpm build
