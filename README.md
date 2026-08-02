@@ -97,6 +97,12 @@ git clone https://github.com/iqbaalhaa/technical-test-iqbal.git
 cd technical-test-iqbal
 ```
 
+Repositori yang sama tersedia pula di GitLab dengan isi yang identik, silakan pilih salah satu:
+
+```bash
+git clone https://gitlab.com/iqbalhaanafi/technical-test-iqbal.git
+```
+
 Isinya dua direktori utama: `backend/` untuk REST API dan `frontend/` untuk antarmuka. Keduanya dijalankan terpisah pada dua terminal.
 
 ### 2. Menyiapkan Backend
