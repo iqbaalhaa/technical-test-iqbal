@@ -6,6 +6,7 @@ import { ChevronRight, House, LogOut, Menu } from '@lucide/vue'
 import AppSidebar from '@/layouts/AppSidebar.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useNavigationStore } from '@/stores/navigation'
 import { useNotificationStore } from '@/stores/notifications'
 
 import type { RouteLocationRaw } from 'vue-router'
@@ -20,6 +21,7 @@ withDefaults(defineProps<{ title: string; description?: string; breadcrumb?: Cru
 })
 
 const auth = useAuthStore()
+const navigation = useNavigationStore()
 const notifications = useNotificationStore()
 const router = useRouter()
 
@@ -31,6 +33,7 @@ async function handleLogout(): Promise<void> {
 
   try {
     await auth.logout()
+    navigation.reset()
     notifications.reset()
     await router.push({ name: 'login' })
   } finally {

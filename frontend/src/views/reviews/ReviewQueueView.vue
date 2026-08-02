@@ -14,10 +14,12 @@ import TableSkeleton from '@/components/ui/TableSkeleton.vue'
 import { applicationApi } from '@/services/applications'
 import { readErrorMessage } from '@/services/http'
 import { reviewApi } from '@/services/reviews'
+import { useNavigationStore } from '@/stores/navigation'
 import { useToastStore } from '@/stores/toast'
 import { formatDate } from '@/utils/format'
 import type { Application, Paginated } from '@/types'
 
+const navigation = useNavigationStore()
 const toast = useToastStore()
 
 const tab = ref<'open' | 'mine'>('open')
@@ -71,6 +73,10 @@ async function claim(application: Application): Promise<void> {
     await load()
   } finally {
     claiming.value = null
+
+    // Berhasil atau gagal, keadaan antrean sudah bergeser: entah berkasnya
+    // kini di meja penilai ini, entah lebih dulu diambil penilai lain.
+    void navigation.refresh()
   }
 }
 </script>
