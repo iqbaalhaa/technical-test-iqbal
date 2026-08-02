@@ -14,6 +14,9 @@ dist-ssr
 coverage
 *.local
 
+# Konfigurasi lingkungan; salin dari .env.example
+.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
