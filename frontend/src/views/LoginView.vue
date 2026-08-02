@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, ClipboardCheck, KeyRound, Mail } from '@lucide/vue'
+import { ArrowRight, KeyRound, Mail } from '@lucide/vue'
 
 import AlertMessage from '@/components/AlertMessage.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -54,9 +54,7 @@ async function handleSubmit(): Promise<void> {
       />
 
       <div class="relative flex items-center gap-3">
-        <span class="flex size-11 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
-          <ClipboardCheck :size="22" class="text-white" aria-hidden="true" />
-        </span>
+        <img src="/logo.png" alt="" width="44" height="44" class="size-11 rounded-xl" aria-hidden="true" />
         <div>
           <p class="text-sm font-semibold text-white">Sistem Informasi</p>
           <p class="text-sm text-brand-100">Persetujuan Dokumen</p>
@@ -91,10 +89,9 @@ async function handleSubmit(): Promise<void> {
 
     <section class="flex items-center justify-center bg-white px-6 py-12 sm:px-10">
       <div class="w-full max-w-sm">
+        <!-- Tampil hanya pada layar sempit, saat panel kiri beserta logonya disembunyikan. -->
         <div class="mb-8 lg:hidden">
-          <span class="mb-4 inline-flex size-11 items-center justify-center rounded-xl bg-brand-600">
-            <ClipboardCheck :size="22" class="text-white" aria-hidden="true" />
-          </span>
+          <img src="/logo.png" alt="" width="44" height="44" class="mb-4 size-11 rounded-xl" aria-hidden="true" />
         </div>
 
         <h1 class="text-page font-semibold tracking-tight text-gray-900">Masuk</h1>

@@ -201,6 +201,20 @@ Cara ini menggantikan seluruh bagian Instalasi di atas. Tidak perlu memasang PHP
 ```bash
 git clone https://github.com/iqbaalhaa/technical-test-iqbal.git
 cd technical-test-iqbal
+```
+
+Bangkitkan kunci enkripsi aplikasi satu kali. Kunci ini dipakai bersama oleh kontainer aplikasi dan pekerja antrean, sehingga harus ditentukan dari luar, bukan dibangkitkan sendiri-sendiri di dalam masing-masing kontainer:
+
+```bash
+cp .env.example .env
+echo "APP_KEY=base64:$(openssl rand -base64 32)" >> .env
+```
+
+Pada Windows tanpa `openssl`, kuncinya dapat diambil dari backend dengan `cd backend && php artisan key:generate --show`, lalu disalin ke berkas `.env` di direktori akar. Bila baris ini kosong, `docker compose` berhenti dan menyebutkan cara mengisinya.
+
+Setelah itu jalankan seluruh layanan:
+
+```bash
 docker compose up --build
 ```
 
@@ -296,6 +310,8 @@ technical-test-iqbal/
 
 Pemisahan ini disengaja: **controller tidak memuat logika bisnis, model tidak memuat aturan otorisasi.** Seluruh perubahan status permohonan hanya boleh melewati satu service terpusat, sehingga pencatatan riwayat dan pengiriman notifikasi tidak mungkin terlewat pada salah satu jalur.
 
+**Pemberitahuan baru diserahkan ke antrean setelah transaksi paling luar tersimpan.** Notifikasi `ApplicationStatusChanged` memakai kontrak `ShouldQueueAfterCommit`, bukan `ShouldQueue` biasa. Tanpa itu, keputusan penilaian yang dibatalkan di tengah jalan tetap menitipkan pesan ke Redis, sebab antrean tidak ikut dibatalkan oleh rollback basis data, dan pemohon menerima kabar atas persetujuan yang tidak pernah tersimpan. Perilaku ini dijaga `NotificationAfterCommitTest`.
+
 ### Bahasa Rupa
 
 Antarmuka disusun di atas sekumpulan token yang dituliskan sekali pada `src/assets/main.css`, lalu dipakai seluruh komponen. Warna, ukuran huruf, bayangan, dan cincin fokus tidak ditulis ulang per halaman.
@@ -310,6 +326,10 @@ Antarmuka disusun di atas sekumpulan token yang dituliskan sekali pada `src/asse
 | Angka | Lebar digit tetap pada tabel dan kartu, sehingga kolom tidak bergeser saat nilainya berubah |
 
 Warna status dipakai konsisten di lencana, grafik, dan lini masa: abu-abu untuk draf, kuning menunggu, biru sedang dinilai, jingga perlu revisi, hijau disetujui, merah ditolak. Setiap lencana membawa ikon dan tulisan, sehingga maknanya tidak bergantung pada warna saja.
+
+**Pembagian peran warnanya disengaja, bukan tema bawaan.** Hijau tua kelembagaan memegang **struktur**: sidebar tampil sebagai satu bilah hijau pekat yang memberi halaman kerangka dan menegaskan identitas lingkungan hidup. Permukaan **konten** tetap netral, yaitu kartu putih di atas kanvas bernada hijau sangat tipis, supaya isi halamanlah yang dibaca lebih dulu, bukan warnanya. Warna **semantik** hanya muncul di tempat yang benar-benar bermakna: status permohonan, peringatan, dan penolakan.
+
+Konsekuensinya, di seluruh aplikasi hanya ada **satu hijau**. Emerald bawaan Tailwind yang sebelumnya dipakai untuk status "disetujui" diganti dengan token `brand`, sehingga persetujuan, tombol utama, dan sidebar berbicara dalam warna yang sama. Seluruh nilainya diambil dari token `--color-brand-*`; tidak ada satu pun nilai heksadesimal hijau baru yang ditulis di dalam komponen.
 
 ### Susunan Antarmuka
 

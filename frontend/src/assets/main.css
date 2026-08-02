@@ -4,8 +4,14 @@
  * Token desain.
  *
  * Hijau dipakai sebagai identitas kelembagaan, bukan sebagai warna dominan
- * antarmuka. Permukaan tetap putih dan latar tetap netral supaya isi halaman
- * yang menonjol, bukan warnanya.
+ * antarmuka. Pembagiannya kira-kira begini: permukaan netral menguasai isi
+ * halaman, hijau memegang struktur dan penanda interaksi, sedangkan warna
+ * semantik hanya muncul di tempat yang benar-benar bermakna seperti status
+ * permohonan.
+ *
+ * Wujudnya: sidebar hijau tua sebagai satu bilah tegak, area konten putih di
+ * atas kanvas bernada hijau sangat tipis, dan aksen hijau pada tombol, tautan,
+ * serta cincin fokus.
  */
 @theme {
   --font-sans:
@@ -24,8 +30,16 @@
   --color-brand-800: #1d5321;
   --color-brand-900: #143a17;
 
-  /* Permukaan dan garis */
-  --color-canvas: #f8faf8;
+  /*
+   * Permukaan dan garis.
+   *
+   * Kanvas dinaikkan satu tingkat halus dari #f8faf8 ke #f1f6f1. Pada nilai
+   * sebelumnya kartu putih hampir menyatu dengan latarnya, sehingga halaman
+   * kehilangan susunan lapisan dan terlihat rata. Nadanya tetap jauh dari
+   * kesan hijau: perbedaannya dengan abu netral hanya beberapa satuan pada
+   * kanal merah dan biru.
+   */
+  --color-canvas: #f1f6f1;
   --color-surface: #ffffff;
   --color-hairline: #e5e7eb;
 
@@ -72,7 +86,12 @@ body {
  * pada kelas yang mudah terlupa di tiap komponen.
  */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-brand-600);
+  /*
+   * brand-500 dipilih agar cincinnya tetap terlihat baik di atas permukaan
+   * putih maupun di atas sidebar hijau tua. brand-600 nyaris hilang ketika
+   * elemen yang difokuskan berada di dalam sidebar.
+   */
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
   border-radius: 0.5rem;
 }

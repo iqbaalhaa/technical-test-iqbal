@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
-  ClipboardCheck,
   FileText,
   History,
   LayoutDashboard,
@@ -93,25 +92,43 @@ const initials = computed(() =>
     <div v-if="open" class="fixed inset-0 z-30 bg-gray-900/40 lg:hidden" aria-hidden="true" @click="emit('close')" />
   </Transition>
 
+  <!--
+    Sidebar memakai hijau tua kelembagaan sebagai struktur halaman.
+
+    Dipilih brand-900, bukan brand-800, karena teks terang di atasnya mencapai
+    rasio kontras sekitar 8,6:1, sementara menu aktif berlatar brand-600 tetap
+    terbaca jelas sebagai bidang paling terang di dalamnya. Dengan brand-800,
+    jarak antara latar dan penanda aktif menyempit dan keduanya mulai serupa.
+
+    Warnanya hanya menempati satu bilah tegak; area konten tetap netral,
+    sehingga proporsinya masih permukaan netral yang dominan.
+  -->
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex w-66 flex-col border-r border-gray-200 bg-white transition-transform duration-250 ease-out lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 flex w-66 flex-col bg-brand-900 transition-transform duration-250 ease-out lg:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full'"
   >
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
-      <span
-        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 shadow-card"
+      <!--
+        Logo sudah membawa latar hijau dan sudut membulatnya sendiri, sehingga
+        tidak dibungkus kotak berwarna lagi. Ukuran berkasnya 256 piksel untuk
+        tampilan 40 piksel, jadi tetap tajam pada layar kerapatan ganda.
+      -->
+      <img
+        src="/logo.png"
+        alt=""
+        width="40"
+        height="40"
+        class="size-10 shrink-0 rounded-xl"
         aria-hidden="true"
-      >
-        <ClipboardCheck :size="21" class="text-white" />
-      </span>
+      />
       <div class="min-w-0">
-        <p class="truncate text-sm font-semibold tracking-tight text-gray-900">Persetujuan Dokumen</p>
-        <p class="truncate text-xs text-gray-500">Sistem Informasi</p>
+        <p class="truncate text-sm font-semibold tracking-tight text-white">Persetujuan Dokumen</p>
+        <p class="truncate text-xs text-brand-200">Sistem Informasi</p>
       </div>
 
       <button
         type="button"
-        class="ml-auto rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 lg:hidden"
+        class="ml-auto rounded-lg p-1.5 text-brand-200 transition hover:bg-white/10 hover:text-white lg:hidden"
         aria-label="Tutup menu"
         @click="emit('close')"
       >
@@ -121,20 +138,26 @@ const initials = computed(() =>
 
     <nav class="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
       <div v-for="(group, index) in groups" :key="group.title ?? index">
-        <p v-if="group.title" class="mb-2 px-3 text-[11px] font-semibold tracking-wider text-gray-400 uppercase">
+        <p v-if="group.title" class="mb-2 px-3 text-[11px] font-semibold tracking-wider text-brand-300 uppercase">
           {{ group.title }}
         </p>
         <ul class="space-y-1">
           <li v-for="item in group.items" :key="item.name">
+            <!--
+              Menu tidak aktif memakai teks terang beropasitas, bukan warna
+              abu tersendiri, supaya nadanya tetap serumpun dengan latarnya.
+              Sorotannya berupa lapisan putih tipis, bukan perubahan warna,
+              agar tidak ada rona baru yang masuk ke dalam palet.
+            -->
             <RouterLink
               :to="{ name: item.name }"
-              class="group relative flex items-center gap-3 rounded-lg py-2.5 pr-3 pl-3.5 text-sm font-medium text-gray-600 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900"
-              active-class="!bg-brand-50 !text-brand-700 [&>span:first-child]:opacity-100"
+              class="group relative flex items-center gap-3 rounded-lg py-2.5 pr-3 pl-3.5 text-sm font-medium text-brand-50/85 transition-colors duration-150 hover:bg-white/10 hover:text-white"
+              active-class="!bg-brand-600 !text-white [&>span:first-child]:opacity-100"
               @click="emit('close')"
             >
               <!-- Penanda tegak menegaskan menu yang sedang terbuka. -->
               <span
-                class="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-600 opacity-0 transition-opacity duration-150"
+                class="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-400 opacity-0 transition-opacity duration-150"
                 aria-hidden="true"
               />
               <component :is="item.icon" :size="20" class="shrink-0" aria-hidden="true" />
@@ -145,17 +168,17 @@ const initials = computed(() =>
       </div>
     </nav>
 
-    <div class="border-t border-gray-100 p-3">
-      <div class="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2.5">
+    <div class="border-t border-white/10 p-3">
+      <div class="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5">
         <span
-          class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[13px] font-semibold text-brand-700"
+          class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-[13px] font-semibold text-brand-50"
           aria-hidden="true"
         >
           {{ initials }}
         </span>
         <div class="min-w-0">
-          <p class="truncate text-sm font-medium text-gray-900">{{ auth.user?.name }}</p>
-          <p class="truncate text-xs text-gray-500">{{ auth.user?.role_label }}</p>
+          <p class="truncate text-sm font-medium text-white">{{ auth.user?.name }}</p>
+          <p class="truncate text-xs text-brand-200">{{ auth.user?.role_label }}</p>
         </div>
       </div>
     </div>

@@ -44,7 +44,7 @@ const decisions: Array<{
     label: 'Setujui',
     hint: 'Dokumen diterbitkan dan permohonan dinyatakan selesai.',
     icon: BadgeCheck,
-    classes: 'peer-checked:border-emerald-400 peer-checked:bg-emerald-50/70 peer-checked:ring-emerald-100',
+    classes: 'peer-checked:border-brand-400 peer-checked:bg-brand-50/70 peer-checked:ring-brand-100',
   },
   {
     value: 'revision_requested',

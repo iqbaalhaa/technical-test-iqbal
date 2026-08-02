@@ -236,11 +236,11 @@ async function remove(): Promise<void> {
                   class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
                   :class="
                     type.is_active
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      ? 'border-brand-200 bg-brand-50 text-brand-800'
                       : 'border-gray-200 bg-gray-50 text-gray-600'
                   "
                 >
-                  <span class="size-1.5 rounded-full" :class="type.is_active ? 'bg-emerald-500' : 'bg-gray-400'" />
+                  <span class="size-1.5 rounded-full" :class="type.is_active ? 'bg-brand-500' : 'bg-gray-400'" />
                   {{ type.is_active ? 'Aktif' : 'Nonaktif' }}
                 </span>
               </td>

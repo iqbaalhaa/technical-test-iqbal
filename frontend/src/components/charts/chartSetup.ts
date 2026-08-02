@@ -49,13 +49,15 @@ export const statusColors: Record<string, string> = {
   submitted: '#f59e0b',
   under_review: '#3b82f6',
   revision_requested: '#f97316',
-  approved: '#22c55e',
+  // Hijau kelembagaan, sama dengan lencana status dan kartu statistik.
+  approved: '#2e7d32',
   rejected: '#ef4444',
 }
 
 /** Warna per keputusan penilaian. */
 export const decisionColors: Record<string, string> = {
-  approved: '#22c55e',
+  // Hijau kelembagaan, sama dengan lencana status dan kartu statistik.
+  approved: '#2e7d32',
   revision_requested: '#f97316',
   rejected: '#ef4444',
 }

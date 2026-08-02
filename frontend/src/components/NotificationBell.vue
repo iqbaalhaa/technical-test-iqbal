@@ -60,8 +60,8 @@ async function openItem(item: AppNotification): Promise<void> {
   <div ref="root" class="relative">
     <button
       type="button"
-      class="relative rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
-      :class="open ? 'bg-gray-100 text-gray-900' : ''"
+      class="relative rounded-lg p-2 text-gray-500 transition hover:bg-brand-50 hover:text-brand-700"
+      :class="open ? 'bg-brand-50 text-brand-700' : ''"
       :aria-label="`Pemberitahuan${notifications.unread ? `, ${notifications.unread} belum dibaca` : ''}`"
       :aria-expanded="open"
       @click="toggle"

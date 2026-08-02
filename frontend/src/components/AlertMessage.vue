@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<{ variant?: 'error' | 'info' | 'success' 
 const styles: Record<string, { classes: string; icon: LucideIcon }> = {
   error: { classes: 'border-red-200 bg-red-50 text-red-800', icon: CircleAlert },
   info: { classes: 'border-blue-200 bg-blue-50 text-blue-800', icon: Info },
-  success: { classes: 'border-emerald-200 bg-emerald-50 text-emerald-800', icon: CircleCheck },
+  success: { classes: 'border-brand-200 bg-brand-50 text-brand-800', icon: CircleCheck },
 }
 
 const style = computed(() => styles[props.variant] ?? styles.error!)

@@ -2,7 +2,13 @@
 import { computed } from 'vue'
 import { TrendingDown, TrendingUp, type LucideIcon } from '@lucide/vue'
 
-type Accent = 'brand' | 'amber' | 'blue' | 'emerald' | 'orange' | 'red' | 'gray'
+/*
+ * Aksen kartu memakai bahasa warna yang sama dengan lencana status, sehingga
+ * satu makna hanya punya satu warna di seluruh antarmuka. Emerald sengaja
+ * tidak lagi tersedia: hijaunya bertabrakan dengan hijau kelembagaan, dan
+ * "disetujui" kini memakai brand.
+ */
+type Accent = 'brand' | 'amber' | 'blue' | 'orange' | 'red' | 'gray'
 
 const props = withDefaults(
   defineProps<{
@@ -22,7 +28,6 @@ const accents: Record<Accent, string> = {
   brand: 'bg-brand-50 text-brand-700',
   amber: 'bg-amber-50 text-amber-700',
   blue: 'bg-blue-50 text-blue-700',
-  emerald: 'bg-emerald-50 text-emerald-700',
   orange: 'bg-orange-50 text-orange-700',
   red: 'bg-red-50 text-red-700',
   gray: 'bg-gray-100 text-gray-600',
@@ -49,7 +54,7 @@ const rising = computed(() => (props.trend ?? 0) >= 0)
       <span
         v-if="hasTrend"
         class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular"
-        :class="rising ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'"
+        :class="rising ? 'bg-brand-50 text-brand-700' : 'bg-red-50 text-red-700'"
       >
         <component :is="rising ? TrendingUp : TrendingDown" :size="13" aria-hidden="true" />
         {{ rising ? '+' : '' }}{{ trend }}%
