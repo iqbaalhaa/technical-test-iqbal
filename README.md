@@ -327,6 +327,10 @@ Antarmuka disusun di atas sekumpulan token yang dituliskan sekali pada `src/asse
 
 Warna status dipakai konsisten di lencana, grafik, dan lini masa: abu-abu untuk draf, kuning menunggu, biru sedang dinilai, jingga perlu revisi, hijau disetujui, merah ditolak. Setiap lencana membawa ikon dan tulisan, sehingga maknanya tidak bergantung pada warna saja.
 
+**Pembagian peran warnanya disengaja, bukan tema bawaan.** Hijau tua kelembagaan memegang **struktur**: sidebar tampil sebagai satu bilah hijau pekat yang memberi halaman kerangka dan menegaskan identitas lingkungan hidup. Permukaan **konten** tetap netral, yaitu kartu putih di atas kanvas bernada hijau sangat tipis, supaya isi halamanlah yang dibaca lebih dulu, bukan warnanya. Warna **semantik** hanya muncul di tempat yang benar-benar bermakna: status permohonan, peringatan, dan penolakan.
+
+Konsekuensinya, di seluruh aplikasi hanya ada **satu hijau**. Emerald bawaan Tailwind yang sebelumnya dipakai untuk status "disetujui" diganti dengan token `brand`, sehingga persetujuan, tombol utama, dan sidebar berbicara dalam warna yang sama. Seluruh nilainya diambil dari token `--color-brand-*`; tidak ada satu pun nilai heksadesimal hijau baru yang ditulis di dalam komponen.
+
 ### Susunan Antarmuka
 
 Aplikasi memakai kerangka **sidebar tetap** di kiri dan **bilah atas** yang menempel saat digulir. Sidebar memuat navigasi yang dikelompokkan per urusan (Utama, Permohonan, Penilaian, Master Data), sehingga menu tidak menumpuk dalam satu baris ketika bertambah banyak. Pada layar sempit sidebar ditarik keluar lewat tombol menu.

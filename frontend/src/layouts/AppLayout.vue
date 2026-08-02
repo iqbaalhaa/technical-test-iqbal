@@ -48,11 +48,17 @@ async function handleLogout(): Promise<void> {
       sempit sidebar menutupi halaman dan dibuka lewat tombol menu.
     -->
     <div class="lg:pl-66">
-      <header class="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-sm">
+      <!--
+        Bilah atas sengaja tetap putih agar area konten terasa lapang setelah
+        sidebar yang gelap. Pemisahnya memakai token hairline, dan seluruh
+        ikon yang dapat ditekan memakai sorotan brand, bukan abu netral, agar
+        terlihat sebagai bagian dari sistem yang sama.
+      -->
+      <header class="sticky top-0 z-20 border-b border-hairline bg-white/85 backdrop-blur-sm">
         <div class="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <button
             type="button"
-            class="-ml-1 rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 lg:hidden"
+            class="-ml-1 rounded-lg p-2 text-gray-500 transition hover:bg-brand-50 hover:text-brand-700 lg:hidden"
             aria-label="Buka menu"
             @click="sidebarOpen = true"
           >
@@ -85,7 +91,7 @@ async function handleLogout(): Promise<void> {
           <div class="flex shrink-0 items-center gap-1.5">
             <slot name="actions" />
 
-            <span class="mx-1 hidden h-6 w-px bg-gray-200 sm:block" aria-hidden="true" />
+            <span class="mx-1 hidden h-6 w-px bg-hairline sm:block" aria-hidden="true" />
 
             <NotificationBell />
 
@@ -105,7 +111,12 @@ async function handleLogout(): Promise<void> {
 
       <main class="px-4 pt-6 pb-12 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-295">
-          <p v-if="description" class="mb-6 max-w-2xl text-sm leading-relaxed text-gray-500">
+          <!--
+            Memakai gray-600, bukan gray-500. Teks ini duduk langsung di atas
+            kanvas yang kini sedikit lebih pekat, dan pada nada itu gray-500
+            hanya mencapai 4,42:1, sedikit di bawah ambang WCAG AA.
+          -->
+          <p v-if="description" class="mb-6 max-w-2xl text-sm leading-relaxed text-gray-600">
             {{ description }}
           </p>
 

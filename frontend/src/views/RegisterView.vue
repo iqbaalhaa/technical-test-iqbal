@@ -47,7 +47,7 @@ async function handleSubmit(): Promise<void> {
     <div class="mx-auto max-w-xl">
       <RouterLink
         :to="{ name: 'login' }"
-        class="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-gray-500 transition hover:text-gray-900"
+        class="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-brand-700 transition hover:text-brand-800"
       >
         <ArrowLeft :size="16" aria-hidden="true" />
         Kembali ke halaman masuk

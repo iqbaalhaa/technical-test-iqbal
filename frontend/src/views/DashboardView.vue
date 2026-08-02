@@ -61,13 +61,19 @@ const headings: Record<string, { title: string; description: string }> = {
 /*
  * Ikon dan warna aksen tiap kartu dipetakan dari kuncinya, sehingga kartu
  * yang sama selalu tampil serupa di mana pun ia muncul.
+ *
+ * Aksennya mengikuti makna, bukan urutan: hijau kelembagaan untuk angka pokok
+ * dan hasil yang positif, kuning sampai jingga untuk yang menunggu tindakan,
+ * merah hanya untuk penolakan, dan abu untuk data acuan yang netral. Warnanya
+ * dijaga sama dengan lencana status agar satu makna tidak pernah tampil dalam
+ * dua warna berbeda.
  */
 const cardStyles: Record<string, { icon: LucideIcon; accent: string }> = {
   total: { icon: FileStack, accent: 'brand' },
   draft: { icon: CircleDashed, accent: 'gray' },
   in_progress: { icon: ScanEye, accent: 'blue' },
   needs_revision: { icon: FilePenLine, accent: 'orange' },
-  approved: { icon: BadgeCheck, accent: 'emerald' },
+  approved: { icon: BadgeCheck, accent: 'brand' },
   rejected: { icon: CircleX, accent: 'red' },
   open_queue: { icon: Inbox, accent: 'amber' },
   on_my_desk: { icon: ClipboardCheck, accent: 'blue' },
@@ -75,8 +81,10 @@ const cardStyles: Record<string, { icon: LucideIcon; accent: string }> = {
   my_decisions: { icon: Gauge, accent: 'brand' },
   total_applications: { icon: FileStack, accent: 'brand' },
   total_users: { icon: Users, accent: 'blue' },
-  document_types: { icon: Tags, accent: 'emerald' },
-  stalled: { icon: TriangleAlert, accent: 'red' },
+  document_types: { icon: Tags, accent: 'gray' },
+  // Berkas yang tertahan pada penilai tidak aktif menunggu tindakan
+  // administrator, jadi diperlakukan sebagai peringatan, bukan kegagalan.
+  stalled: { icon: TriangleAlert, accent: 'amber' },
 }
 
 const statusRows = computed<BreakdownRow[]>(
@@ -106,7 +114,7 @@ const reviewerRows = computed<BreakdownRow[]>(
 )
 
 const decisionTone: Record<string, string> = {
-  approved: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+  approved: 'text-brand-700 bg-brand-50 border-brand-200',
   revision_requested: 'text-orange-700 bg-orange-50 border-orange-200',
   rejected: 'text-red-700 bg-red-50 border-red-200',
 }
