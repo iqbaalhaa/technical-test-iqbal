@@ -42,7 +42,7 @@ Dibangun sebagai technical test untuk posisi Full Stack Programmer.
 
 ```
 technical-test-iqbal/
-├── backend/          Laravel 12 — REST API
+├── backend/          Laravel 12, penyedia REST API
 │   └── app/
 │       ├── Enums/            Status permohonan, peran, keputusan penilaian
 │       ├── Http/
@@ -53,7 +53,7 @@ technical-test-iqbal/
 │       ├── Models/           Model Eloquent beserta relasinya
 │       ├── Policies/         Aturan otorisasi per aksi
 │       └── Services/         Logika bisnis, termasuk transisi status permohonan
-└── frontend/         Vue 3 — antarmuka pengguna
+└── frontend/         Vue 3, antarmuka pengguna
     └── src/
         ├── components/       Komponen kecil yang dipakai ulang
         │   └── charts/       Pembungkus Chart.js beserta padanan tabelnya
@@ -85,7 +85,7 @@ Ikon memakai paket `@lucide/vue`. Nama `lucide-vue-next` sudah ditandai usang ol
 
 ### Susunan Antarmuka
 
-Aplikasi memakai kerangka **sidebar tetap** di kiri dan **bilah atas** yang menempel saat digulir. Sidebar memuat navigasi yang dikelompokkan per urusan — Utama, Permohonan, Penilaian, Master Data — sehingga menu tidak menumpuk dalam satu baris ketika bertambah banyak. Pada layar sempit sidebar ditarik keluar lewat tombol menu.
+Aplikasi memakai kerangka **sidebar tetap** di kiri dan **bilah atas** yang menempel saat digulir. Sidebar memuat navigasi yang dikelompokkan per urusan (Utama, Permohonan, Penilaian, Master Data), sehingga menu tidak menumpuk dalam satu baris ketika bertambah banyak. Pada layar sempit sidebar ditarik keluar lewat tombol menu.
 
 Isi menunya **disusun dari hak akses yang dikirim server**, bukan dari nama peran. Kelompok yang seluruh isinya tidak terlihat ikut disembunyikan, sehingga tiap peran hanya melihat menu yang benar-benar dapat dibukanya. Aturan yang sama berlaku pada tombol aksi di setiap halaman: keduanya membaca `abilities` yang dihitung `ApplicationPolicy`, sehingga tidak ada aturan otorisasi yang ditulis ulang di sisi klien.
 
@@ -140,7 +140,7 @@ Aplikasi ini memiliki **tiga peran**: dua sesuai spesifikasi, ditambah satu pera
 | Menolak permohonan |
 | Melihat histori seluruh penilaian |
 
-### Administrator — peran tambahan di luar spesifikasi
+### Administrator, peran tambahan di luar spesifikasi
 
 | Hak Akses |
 | --- |
@@ -152,9 +152,9 @@ Aplikasi ini memiliki **tiga peran**: dua sesuai spesifikasi, ditambah satu pera
 
 **Mengapa peran ini ditambahkan.** Spesifikasi mewajibkan adanya fitur *Master data (Data Project, User, DLL)*, tetapi tidak satu pun dari dua peran yang disebutkan diberi hak untuk mengelolanya. Ada tiga kemungkinan penyelesaian, dan dua di antaranya bermasalah:
 
-1. **Memberikan hak kelola data pengguna kepada Pemohon** — jelas berbahaya. Pemohon adalah pihak eksternal instansi.
-2. **Menempelkannya pada Penilai** — membuat peran tersebut melampaui daftar hak aksesnya sendiri, sekaligus mencampur kewenangan penilaian teknis dengan kewenangan administrasi sistem. Pada instansi pemerintah, keduanya lazimnya dipegang unit yang berbeda.
-3. **Menambahkan peran administrator** — menjaga prinsip *least privilege*: setiap peran hanya memegang kewenangan yang benar-benar dibutuhkan.
+1. **Memberikan hak kelola data pengguna kepada Pemohon**. Jelas berbahaya. Pemohon adalah pihak eksternal instansi.
+2. **Menempelkannya pada Penilai**. Cara ini membuat peran tersebut melampaui daftar hak aksesnya sendiri, sekaligus mencampur kewenangan penilaian teknis dengan kewenangan administrasi sistem. Pada instansi pemerintah, keduanya lazimnya dipegang unit yang berbeda.
+3. **Menambahkan peran administrator**. Pilihan ini menjaga prinsip *least privilege*: setiap peran hanya memegang kewenangan yang benar-benar dibutuhkan.
 
 Opsi ketiga yang dipilih. Penambahan ini tidak mengurangi satu pun hak akses yang diminta spesifikasi; kedua peran asli tetap utuh persis seperti yang tertulis.
 
@@ -179,12 +179,12 @@ draft ──► submitted ──► under_review ─┼────────�
 | `submitted` | Berada di antrean bersama, belum dipegang penilai mana pun |
 | `under_review` | Sudah diambil seorang penilai dan terkunci bagi penilai lain |
 | `revision_requested` | Dikembalikan ke pemohon untuk diperbaiki, nomor revisi bertambah |
-| `approved` | Disetujui, dokumen diterbitkan — status final |
-| `rejected` | Ditolak — status final, pemohon perlu membuat pengajuan baru |
+| `approved` | Disetujui dan dokumennya diterbitkan. Status final |
+| `rejected` | Ditolak. Status final, pemohon perlu membuat pengajuan baru |
 
 ## Keputusan Desain
 
-**Transisi status dipusatkan pada satu service.** Tidak ada satu pun controller yang mengubah kolom status secara langsung. Konsekuensinya, setiap perubahan status dijamin selalu tercatat pada log audit dan selalu memicu notifikasi — tanpa bergantung pada kedisiplinan pemanggilnya.
+**Transisi status dipusatkan pada satu service.** Tidak ada satu pun controller yang mengubah kolom status secara langsung. Konsekuensinya, setiap perubahan status dijamin selalu tercatat pada log audit dan selalu memicu notifikasi, tanpa bergantung pada kedisiplinan pemanggilnya.
 
 **Permohonan diambil dan dikunci, bukan ditugaskan.** Seluruh penilai melihat antrean yang sama, tetapi begitu seorang penilai mengambil sebuah permohonan, permohonan itu terkunci bagi penilai lain. Pengambilan dilakukan di dalam transaksi dengan pembaruan bersyarat pada level SQL, sehingga dua penilai yang menekan tombol pada saat bersamaan tidak akan sama-sama merasa memegang berkas yang sama.
 
@@ -196,23 +196,23 @@ draft ──► submitted ──► under_review ─┼────────�
 
 **Berkas dinilai dari isinya, bukan dari namanya.** Aturan validasi memeriksa jenis berkas yang sesungguhnya, sehingga mengganti ekstensi pada nama tidak dapat dipakai untuk menyelundupkan jenis berkas yang tidak diizinkan. Sebagai pelengkap, nama tampilan berkas diselaraskan dengan jenis isinya agar dokumen tidak pernah terunduh memakai ekstensi yang menyesatkan.
 
-**Pemberitahuan hanya dikirim kepada pihak yang perlu bertindak.** Keputusan penilaian ditujukan kepada pemohon, sedangkan perbaikan yang dikirim ulang ditujukan kepada penilai yang menangani berkas itu saja — bukan disiarkan ke seluruh penilai. Pengiriman pertama ke antrean bersama sengaja tidak menghasilkan pemberitahuan, sebab berkasnya sudah terlihat pada antrean. Pelaku perubahan tidak pernah diberi tahu atas tindakannya sendiri. Pengiriman dilakukan setelah transaksi basis data berhasil disimpan, agar tidak ada pesan yang terlanjur terkirim untuk perubahan yang ternyata dibatalkan.
+**Pemberitahuan hanya dikirim kepada pihak yang perlu bertindak.** Keputusan penilaian ditujukan kepada pemohon, sedangkan perbaikan yang dikirim ulang ditujukan kepada penilai yang menangani berkas itu saja, bukan disiarkan ke seluruh penilai. Pengiriman pertama ke antrean bersama sengaja tidak menghasilkan pemberitahuan, sebab berkasnya sudah terlihat pada antrean. Pelaku perubahan tidak pernah diberi tahu atas tindakannya sendiri. Pengiriman dilakukan setelah transaksi basis data berhasil disimpan, agar tidak ada pesan yang terlanjur terkirim untuk perubahan yang ternyata dibatalkan.
 
 **Ekspor daftar dikerjakan di latar belakang, cetak satu berkas tidak.** Daftar permohonan dapat mencapai puluhan ribu baris, sehingga pembuatannya dititipkan ke antrean dan permintaannya cukup dijawab dengan tanda terima; pemintanya menanyakan kemajuannya belakangan. Sebaliknya, mencetak rincian satu permohonan ke PDF hanya menyentuh satu baris sehingga langsung dikirim sebagai balasan. Pembacaan barisnya memakai `FromQuery`, bukan memuat seluruh data ke memori lebih dahulu.
 
 **Penyaringan daftar permohonan hidup di satu tempat.** Endpoint daftar dan proses ekspor sama-sama memakai `ApplicationQuery`. Kalau aturan penyaringan dan batas keterlihatan ditulis dua kali, cepat atau lambat berkas ekspor akan memuat baris yang tidak boleh dilihat pemintanya. Ada pengujian yang memastikan ekspor milik pemohon hanya memuat permohonannya sendiri.
 
-**Data yang sudah dirujuk tidak dihapus, melainkan dinonaktifkan.** Jenis dokumen yang pernah dipakai permohonan, dan pengguna yang masih memiliki permohonan, ditolak penghapusannya beserta penjelasan mengapa — bukan dibiarkan gagal dengan galat batasan basis data. Riwayat permohonan adalah dokumen resmi yang harus tetap dapat ditelusuri.
+**Data yang sudah dirujuk tidak dihapus, melainkan dinonaktifkan.** Jenis dokumen yang pernah dipakai permohonan, dan pengguna yang masih memiliki permohonan, ditolak penghapusannya beserta penjelasan mengapa, bukan dibiarkan gagal dengan galat batasan basis data. Riwayat permohonan adalah dokumen resmi yang harus tetap dapat ditelusuri.
 
 **Log audit bersifat hanya-tambah.** Baris pada tabel log tidak pernah diperbarui maupun dihapus. Tabel inilah yang tumbuh paling cepat, sehingga desain indeksnya diperhatikan sejak awal.
 
 **Riwayat dibaca dengan jumlah kueri tetap.** Pengelompokan dokumen dan catatan per revisi dikerjakan di memori setelah dua kueri, bukan dengan mengueri ulang untuk tiap revisi. Ada pengujian yang menghitung jumlah kueri pada permohonan dengan tujuh revisi untuk memastikan angkanya tidak ikut bertambah.
 
-**Grafik memakai satu warna, bukan satu warna per kategori.** Tugas warna pada grafik dashboard adalah menyampaikan besaran, bukan identitas — pembeda antar status sudah dipikul label yang selalu terlihat pada sumbu. Dengan satu warna, tidak ada pasangan warna yang bisa tertukar bagi pembaca dengan buta warna, dan pembacaannya tidak bergantung pada kemampuan membedakan enam rona sekaligus. Setiap grafik juga menyediakan padanan berupa tabel yang dapat dibuka, sehingga angkanya tetap terbaca tanpa melihat grafiknya. Sebaran status yang bernama panjang memakai batang mendatar agar labelnya utuh tanpa perlu dimiringkan.
+**Warna grafik mengikuti makna status, bukan urutan deret.** Hijau untuk disetujui, merah untuk ditolak, jingga untuk perlu revisi, dan seterusnya, sama persis dengan lencana status di seluruh aplikasi. Warna tidak pernah berdiri sendiri: setiap batang selalu berlabel pada sumbu, dan setiap grafik menyediakan padanan berupa tabel yang dapat dibuka lengkap dengan porsi persentasenya. Dengan begitu isinya tetap terbaca tanpa melihat grafik sama sekali. Sebaran yang bernama panjang memakai batang mendatar agar labelnya utuh tanpa perlu dimiringkan.
 
-**Ringkasan dashboard dihitung di basis data, lalu disimpan sementara.** Seluruh angka diperoleh lewat kueri agregasi, bukan dengan menarik baris lalu menjumlahkannya di PHP — inilah yang menjaga halaman pertama tetap ringan pada data ratusan ribu baris. Hasilnya kemudian di-cache selama lima menit.
+**Ringkasan dashboard dihitung di basis data, lalu disimpan sementara.** Seluruh angka diperoleh lewat kueri agregasi, bukan dengan menarik baris lalu menjumlahkannya di PHP. Inilah yang menjaga halaman pertama tetap ringan pada data ratusan ribu baris. Hasilnya kemudian di-cache selama lima menit.
 
-**Cache disegarkan dengan menaikkan nomor versi.** Ringkasan disimpan per pengguna, sehingga jumlah kuncinya sebanyak pengguna aktif, dan driver cache berbasis basis data tidak mendukung penandaan kelompok. Alih-alih menghapus kunci satu per satu, kunci disusun sebagai `dashboard:v{versi}:{peran}:{id}` dan penyegaran cukup menaikkan nomor versinya; entri lama tidak pernah dibaca lagi dan gugur sendiri. Penyegaran itu dipicu dari **titik pencatatan audit** — satu-satunya jalur yang pasti dilewati setiap perubahan permohonan — sehingga tidak ada perubahan yang bisa meninggalkan ringkasan dalam keadaan usang.
+**Cache disegarkan dengan menaikkan nomor versi.** Ringkasan disimpan per pengguna, sehingga jumlah kuncinya sebanyak pengguna aktif, dan driver cache berbasis basis data tidak mendukung penandaan kelompok. Alih-alih menghapus kunci satu per satu, kunci disusun sebagai `dashboard:v{versi}:{peran}:{id}` dan penyegaran cukup menaikkan nomor versinya; entri lama tidak pernah dibaca lagi dan gugur sendiri. Penyegaran itu dipicu dari **titik pencatatan audit**, satu-satunya jalur yang pasti dilewati setiap perubahan permohonan, sehingga tidak ada perubahan yang bisa meninggalkan ringkasan dalam keadaan usang.
 
 **Driver antrean dan cache memakai basis data.** Dipilih agar proyek dapat langsung dijalankan tanpa memasang Redis terlebih dahulu. Konfigurasi Docker yang disertakan menyediakan Redis, dan pemindahannya cukup dengan mengubah dua baris pada `.env`.
 
@@ -317,7 +317,7 @@ Seeder ini sengaja **tidak** ikut dipanggil `db:seed` biasa agar penyiapan awal 
 | `application_logs` | 32.683 |
 | `application_reviews` | 6.463 |
 
-Seluruh baris ditulis dengan penyisipan massal bertahap. Membuat 10.000 model Eloquent satu per satu berarti 10.000 perjalanan ke basis data; cara ini cukup beberapa puluh perintah `INSERT`. Kata sandi juga di-hash sekali lalu dipakai ulang — meng-hash 2.000 kata sandi dengan bcrypt justru menghabiskan waktu terlama dari seluruh proses.
+Seluruh baris ditulis dengan penyisipan massal bertahap. Membuat 10.000 model Eloquent satu per satu berarti 10.000 perjalanan ke basis data; cara ini cukup beberapa puluh perintah `INSERT`. Kata sandi juga di-hash sekali lalu dipakai ulang. Meng-hash 2.000 kata sandi dengan bcrypt justru menghabiskan waktu terlama dari seluruh proses.
 
 ### Indeks yang Ditambahkan
 
@@ -325,8 +325,8 @@ Dipilih berdasarkan pengukuran, bukan dugaan. Angka di bawah diambil pada 10.000
 
 | Perbaikan | Sebelum | Sesudah |
 | --- | --- | --- |
-| Pencarian nomor permohonan (`ILIKE '%…%'`) | 10,4 ms — pemindaian seluruh tabel | **0,15 ms** — penelusuran indeks trigram |
-| Antrean penilai | biaya rencana 606 | **biaya rencana 27** — indeks parsial 48 kB |
+| Pencarian nomor permohonan (`ILIKE '%kata%'`) | 10,4 ms, pemindaian seluruh tabel | **0,15 ms**, penelusuran indeks trigram |
+| Antrean penilai | biaya rencana 606 | **biaya rencana 27**, indeks parsial 48 kB |
 
 Indeks trigram memerlukan ekstensi `pg_trgm`. Bila pengguna basis data tidak berwenang mengaktifkannya, migrasi **tetap berhasil**: indeksnya dilewati dan aplikasi berjalan normal, hanya pencariannya lebih lambat pada data yang sangat besar.
 
@@ -352,7 +352,7 @@ Diukur pada 10.000 permohonan, server pengembangan bawaan PHP.
 | Daftar permohonan, 100 baris | 565 ms |
 | Daftar halaman 300 | 249 ms |
 | Pencarian nomor permohonan | 191 ms |
-| Dashboard | 143–148 ms |
+| Dashboard | 143 sampai 148 ms |
 | Detail permohonan | 197 ms |
 
 Dua catatan penting tentang angka-angka ini:
@@ -452,8 +452,8 @@ Endpoint `/applications/{id}/decision` menerima tiga nilai pada kolom `decision`
 | Nilai | Status berikutnya | Catatan |
 | --- | --- | --- |
 | `approved` | `approved` | Opsional |
-| `revision_requested` | `revision_requested` | **Wajib** — pemohon perlu tahu apa yang harus diperbaiki |
-| `rejected` | `rejected` | **Wajib** — penolakan harus disertai alasan tertulis |
+| `revision_requested` | `revision_requested` | **Wajib**. Pemohon perlu tahu apa yang harus diperbaiki |
+| `rejected` | `rejected` | **Wajib**. Penolakan harus disertai alasan tertulis |
 
 Ketiganya memiliki hak akses terpisah (`reviews.approve`, `reviews.request-revision`, `reviews.reject`), sehingga kewenangan menyetujui dapat dipisahkan dari kewenangan menolak bila kelak dibutuhkan.
 
@@ -488,17 +488,17 @@ chore: pasang paket spatie laravel permission
 
 Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 
-- [x] **Tahap 0** — Fondasi proyek: pemasangan paket, struktur direktori, konfigurasi lingkungan
-- [x] **Tahap 1** — Autentikasi Sanctum dan hak akses tiga peran
-- [x] **Tahap 2** — Master data jenis dokumen dan pengguna
-- [x] **Tahap 3** — Pengajuan permohonan dan unggah dokumen
-- [x] **Tahap 4** — Penilaian permohonan beserta pengambilan dan penguncian
-- [x] **Tahap 5** — Log audit, riwayat penilaian, dan riwayat revisi
-- [x] **Tahap 6** — Dashboard beserta cache agregasi
-- [x] **Tahap 7** — Pemberitahuan berantrean, ekspor Excel, dan cetak PDF
-- [x] **Tahap 8** — Optimasi kueri dan data uji 10.000 permohonan
-- [x] **Tahap 9** — Fondasi frontend dan autentikasi
-- [x] **Tahap 10** — Antarmuka modul pemohon
-- [x] **Tahap 11** — Antarmuka modul penilai dan dashboard grafik
-- [x] **Tahap 12** — Antarmuka modul administrator
-- [ ] **Tahap 13** — Pengujian, Docker, CI/CD, dan dokumentasi akhir
+- [x] **Tahap 0**: Fondasi proyek: pemasangan paket, struktur direktori, konfigurasi lingkungan
+- [x] **Tahap 1**: Autentikasi Sanctum dan hak akses tiga peran
+- [x] **Tahap 2**: Master data jenis dokumen dan pengguna
+- [x] **Tahap 3**: Pengajuan permohonan dan unggah dokumen
+- [x] **Tahap 4**: Penilaian permohonan beserta pengambilan dan penguncian
+- [x] **Tahap 5**: Log audit, riwayat penilaian, dan riwayat revisi
+- [x] **Tahap 6**: Dashboard beserta cache agregasi
+- [x] **Tahap 7**: Pemberitahuan berantrean, ekspor Excel, dan cetak PDF
+- [x] **Tahap 8**: Optimasi kueri dan data uji 10.000 permohonan
+- [x] **Tahap 9**: Fondasi frontend dan autentikasi
+- [x] **Tahap 10**: Antarmuka modul pemohon
+- [x] **Tahap 11**: Antarmuka modul penilai dan dashboard grafik
+- [x] **Tahap 12**: Antarmuka modul administrator
+- [ ] **Tahap 13**: Pengujian, Docker, CI/CD, dan dokumentasi akhir

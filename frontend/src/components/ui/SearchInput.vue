@@ -2,7 +2,7 @@
 import { Search, X } from '@lucide/vue'
 
 withDefaults(defineProps<{ placeholder?: string; label?: string }>(), {
-  placeholder: 'Cari…',
+  placeholder: 'Cari...',
   label: 'Pencarian',
 })
 

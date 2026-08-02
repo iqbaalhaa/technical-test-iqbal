@@ -32,10 +32,10 @@
         <tr><th>Jenis Dokumen</th><td>{{ $application->documentType?->name }}</td></tr>
         <tr><th>Status</th><td><span class="badge">{{ $application->status->label() }}</span></td></tr>
         <tr><th>Tahap Revisi</th><td>{{ $application->current_revision === 0 ? 'Pengajuan awal' : 'Revisi ke-'.$application->current_revision }}</td></tr>
-        <tr><th>Pemohon</th><td>{{ $application->applicant?->name }}{{ $application->applicant?->institution ? ' — '.$application->applicant->institution : '' }}</td></tr>
+        <tr><th>Pemohon</th><td>{{ $application->applicant?->name }}{{ $application->applicant?->institution ? ' - '.$application->applicant->institution : '' }}</td></tr>
         <tr><th>Penilai</th><td>{{ $application->reviewer?->name ?? 'Belum ditugaskan' }}</td></tr>
-        <tr><th>Dikirim</th><td>{{ $application->submitted_at?->format('d/m/Y H:i') ?? '—' }}</td></tr>
-        <tr><th>Keputusan</th><td>{{ $application->decided_at?->format('d/m/Y H:i') ?? '—' }}</td></tr>
+        <tr><th>Dikirim</th><td>{{ $application->submitted_at?->format('d/m/Y H:i') ?? '-' }}</td></tr>
+        <tr><th>Keputusan</th><td>{{ $application->decided_at?->format('d/m/Y H:i') ?? '-' }}</td></tr>
     </table>
 
     @if ($application->description)

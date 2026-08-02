@@ -89,7 +89,7 @@ class PerformanceDatasetSeeder extends Seeder
      */
     private function seedUsers(UserRole $role, int $total, string $prefix): array
     {
-        $this->command?->getOutput()->writeln("  Menanam {$total} akun {$role->value}…");
+        $this->command?->getOutput()->writeln("  Menanam {$total} akun {$role->value}");
 
         // Kata sandi dihitung satu kali lalu dipakai ulang. Meng-hash 2.000
         // kata sandi dengan bcrypt justru menghabiskan waktu paling lama
@@ -139,7 +139,7 @@ class PerformanceDatasetSeeder extends Seeder
      */
     private function seedApplications(array $applicantIds, array $reviewerIds): void
     {
-        $this->command?->getOutput()->writeln('  Menanam '.self::APPLICATIONS.' permohonan beserta riwayatnya…');
+        $this->command?->getOutput()->writeln('  Menanam '.self::APPLICATIONS.' permohonan beserta riwayatnya');
 
         $types = DocumentType::query()->get(['id', 'code'])->all();
         $statuses = $this->weightedStatuses();
@@ -263,7 +263,7 @@ class PerformanceDatasetSeeder extends Seeder
      */
     private function attachSampleToDefaultAccounts(): void
     {
-        $this->command?->getOutput()->writeln('  Melekatkan sebagian data pada akun bawaan…');
+        $this->command?->getOutput()->writeln('  Melekatkan sebagian data pada akun bawaan');
 
         $applicant = DB::table('users')->where('email', 'pemohon@persetujuan-dokumen.test')->value('id');
         $reviewer = DB::table('users')->where('email', 'penilai@persetujuan-dokumen.test')->value('id');
