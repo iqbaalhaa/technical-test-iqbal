@@ -1,0 +1,12 @@
+# Berkas milik perkakas dan editor, bukan bagian dari proyek.
+#
+# Isinya menyangkut mesin masing-masing pengembang, sehingga tidak ada
+# gunanya ikut tersimpan di repositori.
+
+.claude/
+.vscode/
+.idea/
+.fleet/
+
+.DS_Store
+Thumbs.db
