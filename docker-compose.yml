@@ -1,0 +1,146 @@
+# Susunan layanan untuk menjalankan seluruh sistem dengan satu perintah:
+#
+#   docker compose up --build
+#
+# Setelah seluruh kontainer siap, antarmuka dapat dibuka pada
+# http://localhost:5173 dan REST API pada http://localhost:8000.
+
+name: si-persetujuan-dokumen
+
+# Kontainer aplikasi dan pekerja antrean menjalankan citra yang sama dengan
+# konfigurasi yang sama pula, hanya berbeda tugas. Nilainya ditulis sekali di
+# sini agar keduanya tidak bisa menyimpang tanpa disengaja.
+x-backend-environment: &backend-environment
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: http://localhost:8000
+  APP_LOCALE: id
+
+  # Dipakai konfigurasi CORS. Hanya asal inilah yang boleh memanggil API.
+  FRONTEND_URL: http://localhost:5173
+
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_DATABASE: technical_test_iqbal
+  DB_USERNAME: postgres
+  DB_PASSWORD: root
+
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+
+  # Redis tersedia di dalam susunan ini, sehingga cache dan antrean tidak lagi
+  # perlu menumpang basis data seperti pada penjalanan tanpa Docker.
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: redis
+  SESSION_DRIVER: redis
+
+  # Dokumen bersifat rahasia dan disimpan pada disk privat, bukan pada disk
+  # publik yang dapat diakses langsung lewat URL.
+  FILESYSTEM_DISK: local
+  DOCUMENT_DISK: local
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: technical_test_iqbal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      # Menyamakan aturan pengurutan dengan basis data pengembangan.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      # Dipetakan ke 5433 supaya tidak berebut porta dengan PostgreSQL yang
+      # mungkin sudah berjalan di mesin penguji. Pemetaan ini hanya untuk
+      # keperluan pemeriksaan; antarkontainer tetap memakai porta 5432.
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d technical_test_iqbal"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ./backend
+    environment:
+      <<: *backend-environment
+      CONTAINER_ROLE: app
+    volumes:
+      # Dokumen yang diunggah harus bertahan meski kontainer dibangun ulang,
+      # dan harus terlihat sama oleh pekerja antrean yang membuat berkas ekspor.
+      - documents:/var/www/html/storage/app/private
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  queue:
+    build:
+      context: ./backend
+    environment:
+      <<: *backend-environment
+      CONTAINER_ROLE: queue
+    # --max-time membuat pekerja berhenti sendiri tiap jam lalu dinyalakan lagi
+    # oleh Docker, sehingga kebocoran memori pada proses yang hidup terus tidak
+    # sempat menumpuk.
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    volumes:
+      - documents:/var/www/html/storage/app/private
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Peramban berjalan di mesin penguji, bukan di dalam jaringan Docker,
+        # sehingga alamat yang ditanamkan harus berupa alamat yang dipetakan
+        # keluar oleh layanan web.
+        VITE_API_BASE_URL: http://localhost:8000/api
+    ports:
+      - "5173:80"
+    depends_on:
+      web:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  redis-data:
+  documents:

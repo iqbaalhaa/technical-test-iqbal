@@ -1,0 +1,16 @@
+# Berkas yang tidak perlu ikut masuk ke dalam konteks pembangunan citra.
+#
+# node_modules/ dikecualikan karena dipasang ulang di dalam citra sesuai
+# kunci pnpm-lock.yaml, dan dist/ karena justru dihasilkan oleh proses ini.
+
+node_modules/
+dist/
+
+.env
+.env.*
+!.env.example
+
+.git/
+.gitignore
+Dockerfile
+.dockerignore

@@ -15,8 +15,10 @@ Dibangun sebagai technical test untuk posisi Full Stack Programmer.
 - [Keputusan Desain](#keputusan-desain)
 - [Prasyarat](#prasyarat)
 - [Cara Menjalankan](#cara-menjalankan)
+- [Menjalankan dengan Docker](#menjalankan-dengan-docker)
 - [Performa dan Data Uji](#performa-dan-data-uji)
 - [Pengujian](#pengujian)
+- [Pemeriksaan Otomatis](#pemeriksaan-otomatis)
 - [Antarmuka API](#antarmuka-api)
 - [Konvensi Git](#konvensi-git)
 - [Status Pengerjaan](#status-pengerjaan)
@@ -42,7 +44,11 @@ Dibangun sebagai technical test untuk posisi Full Stack Programmer.
 
 ```
 technical-test-iqbal/
+├── .github/workflows/  Pemeriksaan otomatis pada setiap dorongan dan pull request
+├── docker-compose.yml  Susunan enam layanan untuk menjalankan sistem sekaligus
 ├── backend/          Laravel 12, penyedia REST API
+│   ├── Dockerfile          Citra PHP-FPM beserta ekstensi yang dibutuhkan
+│   ├── docker/             Titik masuk kontainer, konfigurasi PHP dan Nginx
 │   └── app/
 │       ├── Enums/            Status permohonan, peran, keputusan penilaian
 │       ├── Http/
@@ -54,6 +60,8 @@ technical-test-iqbal/
 │       ├── Policies/         Aturan otorisasi per aksi
 │       └── Services/         Logika bisnis, termasuk transisi status permohonan
 └── frontend/         Vue 3, antarmuka pengguna
+    ├── Dockerfile          Kompilasi Vite lalu disajikan Nginx sebagai berkas statis
+    ├── docker/             Konfigurasi Nginx untuk perutean sisi peramban
     └── src/
         ├── components/       Komponen kecil yang dipakai ulang
         │   └── charts/       Pembungkus Chart.js beserta padanan tabelnya
@@ -228,6 +236,8 @@ draft ──► submitted ──► under_review ─┼────────�
 
 Periksa ekstensi PHP yang aktif dengan `php -m`.
 
+Seluruh prasyarat di atas dapat dilewati bila memilih [menjalankan dengan Docker](#menjalankan-dengan-docker); yang dibutuhkan hanya Docker beserta plugin Compose.
+
 ## Cara Menjalankan
 
 ### 1. Backend
@@ -298,6 +308,51 @@ pnpm dev
 Antarmuka tersedia pada `http://localhost:5173`. Berkas `.env` hanya memuat alamat API; bila tidak dibuat, aplikasi memakai `http://localhost:8000/api` sebagai nilai bawaan.
 
 Masuklah memakai salah satu akun bawaan di atas. Tampilan akan menyesuaikan peran akun yang dipakai.
+
+## Menjalankan dengan Docker
+
+Cara ini menggantikan seluruh langkah pada bagian sebelumnya. Tidak perlu memasang PHP, Composer, PostgreSQL, maupun Node pada mesin sendiri; yang dibutuhkan hanya Docker Desktop atau Docker Engine beserta plugin Compose.
+
+```bash
+docker compose up --build
+```
+
+Pembangunan pertama memakan beberapa menit karena ekstensi PHP dikompilasi dan dependensi diunduh. Setelah seluruh kontainer siap, alamatnya sama persis dengan penjalanan biasa:
+
+| Alamat | Isi |
+| --- | --- |
+| `http://localhost:5173` | Antarmuka Vue |
+| `http://localhost:8000` | REST API Laravel |
+| `localhost:5433` | PostgreSQL, bila ingin diperiksa langsung |
+
+Migrasi dan data awal dijalankan sendiri oleh kontainer saat dinyalakan, sehingga akun bawaan pada tabel di atas langsung dapat dipakai. Untuk menghentikan seluruh layanan beserta datanya:
+
+```bash
+docker compose down -v
+```
+
+### Susunan Layanan
+
+| Layanan | Citra | Tugas |
+| --- | --- | --- |
+| `db` | `postgres:18-alpine` | Basis data, disimpan pada volume `db-data` |
+| `redis` | `redis:7-alpine` | Cache dan antrean |
+| `app` | dibangun dari `backend/` | PHP-FPM, menjalankan migrasi dan seeder saat dinyalakan |
+| `queue` | dibangun dari `backend/` | Pekerja antrean untuk pemberitahuan dan ekspor Excel |
+| `web` | `nginx:1.27-alpine` | Meneruskan permintaan HTTP ke PHP-FPM |
+| `frontend` | dibangun dari `frontend/` | Menyajikan hasil kompilasi Vue |
+
+Beberapa keputusan yang perlu dijelaskan:
+
+**Cache dan antrean memakai Redis, bukan basis data.** Pada penjalanan biasa keduanya memakai driver `database` supaya proyek dapat langsung dicoba tanpa memasang Redis lebih dulu. Di dalam Docker, Redis sudah tersedia sebagai layanan, sehingga tidak ada alasan membebani PostgreSQL dengan pekerjaan yang bukan bagiannya.
+
+**Hanya kontainer `app` yang menjalankan migrasi.** Kontainer `app` dan `queue` berasal dari citra yang sama, dan tugasnya dibedakan lewat `CONTAINER_ROLE`. Bila keduanya bermigrasi bersamaan, keduanya berebut tabel yang sama dan salah satunya pasti gagal. Pekerja antrean menunggu sampai tabel terakhir terbentuk, baru mulai bekerja.
+
+**Kontainer Nginx tidak memuat salinan kode.** Backend ini tidak melayani berkas statis satu pun: antarmuka berada di kontainer lain, dan dokumen permohonan selalu melewati controller yang memeriksa hak akses. Karena itu seluruh permintaan diteruskan langsung ke PHP-FPM, dan tidak ada dua salinan kode yang harus dijaga tetap sama.
+
+**Alamat API ditanamkan saat citra dibangun.** Vite menuliskan nilai `VITE_API_BASE_URL` ke dalam berkas hasil kompilasi, bukan membacanya saat dijalankan. Nilainya menunjuk `http://localhost:8000` karena peramban berjalan di mesin penguji, bukan di dalam jaringan Docker.
+
+> **Catatan kejujuran.** Berkas Docker pada bagian ini disusun dan diperiksa secara statis, tetapi **belum pernah dijalankan** karena Docker tidak terpasang pada mesin tempat proyek ini dikerjakan. Struktur `docker-compose.yml` sudah divalidasi sebagai YAML beserta penggabungan jangkarnya, dan akhiran baris skrip kontainer dikunci ke LF lewat `.gitattributes` supaya tidak rusak saat digandakan di Windows. Cara menjalankan tanpa Docker pada bagian sebelumnya sudah diuji langsung dari clone bersih.
 
 ## Performa dan Data Uji
 
@@ -382,6 +437,30 @@ Pemeriksaan gaya penulisan kode:
 ```bash
 ./vendor/bin/pint --test
 ```
+
+Seluruhnya berjumlah **153 pengujian dengan 524 assertion**, terbagi menjadi:
+
+| Jenis | Jumlah | Cakupan |
+| --- | --- | --- |
+| Feature | 127 | Alur dari permintaan HTTP sampai balasan JSON, termasuk pembatasan akses tiap peran |
+| Unit | 26 | Enum peran, hak akses, mesin status, dan pemetaan keputusan penilai |
+
+Beberapa pengujian menjaga hal yang tidak terlihat dari keluarannya:
+
+- **Jumlah kueri dibatasi.** `ApplicationListQueryCountTest` menghitung kueri yang dijalankan, lalu memastikan angkanya tidak bertambah ketika jumlah barisnya bertambah. Ini yang menahan masalah N+1 kembali muncul diam-diam.
+- **Perebutan berkas diuji langsung.** `test_only_one_of_two_simultaneous_claims_succeeds` menjalankan dua pengambilan berbarengan dan memastikan hanya satu yang berhasil.
+- **Mesin status diuji sebagai tabel, bukan jalur.** `ApplicationStatusTest` memeriksa seluruh pasangan status, memastikan tidak ada status yang berpindah ke dirinya sendiri, dan menelusuri grafnya untuk membuktikan setiap status benar-benar dapat dicapai dari draf.
+
+## Pemeriksaan Otomatis
+
+Berkas `.github/workflows/ci.yml` menjalankan pemeriksaan pada setiap dorongan dan pull request ke `main` maupun `development`. Dua pekerjaan berjalan berdampingan karena backend dan frontend tidak saling bergantung saat diperiksa:
+
+| Pekerjaan | Langkah |
+| --- | --- |
+| Backend | Pasang PHP 8.2 beserta ekstensinya, nyalakan layanan PostgreSQL 18, `pint --test`, lalu `php artisan test` |
+| Frontend | Pasang Node 22 dan pnpm, `pnpm install --frozen-lockfile`, lalu `pnpm build` |
+
+`pint --test` sengaja dipakai alih-alih `pint`, agar CI menolak kode yang belum dirapikan alih-alih diam-diam merapikannya sendiri. Pada frontend, skrip `build` sudah menjalankan `vue-tsc` bersamaan dengan kompilasi Vite, sehingga galat TypeScript ikut menggagalkan pemeriksaan.
 
 ## Antarmuka API
 
@@ -501,4 +580,4 @@ Berkas ini diperbarui seiring bertambahnya tahap yang selesai.
 - [x] **Tahap 10**: Antarmuka modul pemohon
 - [x] **Tahap 11**: Antarmuka modul penilai dan dashboard grafik
 - [x] **Tahap 12**: Antarmuka modul administrator
-- [ ] **Tahap 13**: Pengujian, Docker, CI/CD, dan dokumentasi akhir
+- [x] **Tahap 13**: Pengujian, Docker, CI/CD, dan dokumentasi akhir

@@ -1,0 +1,28 @@
+# Berkas yang tidak perlu ikut masuk ke dalam citra.
+#
+# vendor/ sengaja dikecualikan: dependensi dipasang ulang di dalam citra
+# dengan ekstensi PHP milik kontainer, bukan disalin dari mesin pengembang
+# yang sistem operasinya berbeda.
+
+.env
+.env.*
+!.env.example
+
+vendor/
+node_modules/
+
+storage/app/private/*
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+bootstrap/cache/*
+
+.git/
+.gitignore
+.phpunit.cache/
+.phpunit.result.cache
+tests/
+Dockerfile
+.dockerignore
