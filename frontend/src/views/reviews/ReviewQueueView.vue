@@ -14,10 +14,12 @@ import TableSkeleton from '@/components/ui/TableSkeleton.vue'
 import { applicationApi } from '@/services/applications'
 import { readErrorMessage } from '@/services/http'
 import { reviewApi } from '@/services/reviews'
+import { useNavigationStore } from '@/stores/navigation'
 import { useToastStore } from '@/stores/toast'
 import { formatDate } from '@/utils/format'
 import type { Application, Paginated } from '@/types'
 
+const navigation = useNavigationStore()
 const toast = useToastStore()
 
 const tab = ref<'open' | 'mine'>('open')
@@ -71,6 +73,10 @@ async function claim(application: Application): Promise<void> {
     await load()
   } finally {
     claiming.value = null
+
+    // Berhasil atau gagal, keadaan antrean sudah bergeser: entah berkasnya
+    // kini di meja penilai ini, entah lebih dulu diambil penilai lain.
+    void navigation.refresh()
   }
 }
 </script>
@@ -125,7 +131,13 @@ async function claim(application: Application): Promise<void> {
 
       <div v-else class="overflow-x-auto">
         <table class="w-full min-w-208 text-sm">
-          <thead class="sticky top-14.25 z-10 bg-gray-50/95 backdrop-blur-sm">
+          <!--
+            Kepala tabel sengaja tidak dibuat sticky. Pembungkus gulir mendatar di
+            atasnya sudah menjadi scroll container tersendiri, sehingga offset sticky
+            tidak diukur terhadap layar melainkan terhadap pembungkus itu: kepala
+            tabel justru turun setinggi bilah atas dan menutupi baris pertama.
+          -->
+          <thead class="bg-gray-50">
             <tr class="border-b border-gray-200 text-left text-xs font-medium tracking-wide text-gray-500 uppercase">
               <th scope="col" class="px-5 py-3">Nomor</th>
               <th scope="col" class="px-5 py-3">Permohonan</th>

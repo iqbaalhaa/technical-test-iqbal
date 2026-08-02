@@ -20,12 +20,14 @@ import ReviewPanel from '@/components/ReviewPanel.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import { applicationApi } from '@/services/applications'
 import { readErrorMessage } from '@/services/http'
+import { useNavigationStore } from '@/stores/navigation'
 import { useToastStore } from '@/stores/toast'
 import { formatDateTime, saveBlob } from '@/utils/format'
 import type { Application, ApplicationLog, ApplicationRevision } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
+const navigation = useNavigationStore()
 const toast = useToastStore()
 
 const id = Number(route.params.id)
@@ -96,6 +98,9 @@ async function submit(): Promise<void> {
     toast.success(outcome.message)
     confirming.value = null
     await load()
+
+    // Berkas berpindah dari meja pemohon ke antrean penilai.
+    void navigation.refresh()
   } catch (exception) {
     toast.error(readErrorMessage(exception, 'Permohonan gagal dikirim.'))
     confirming.value = null

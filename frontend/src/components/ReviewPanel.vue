@@ -17,12 +17,14 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { readErrorMessage, readValidationErrors } from '@/services/http'
 import { reviewApi } from '@/services/reviews'
+import { useNavigationStore } from '@/stores/navigation'
 import { useToastStore } from '@/stores/toast'
 import type { Application, ReviewDecision } from '@/types'
 
 const props = defineProps<{ application: Application }>()
 const emit = defineEmits<{ changed: [] }>()
 
+const navigation = useNavigationStore()
 const toast = useToastStore()
 
 const note = ref('')
@@ -73,6 +75,10 @@ async function run(action: () => Promise<{ message: string }>): Promise<void> {
     const outcome = await action()
     toast.success(outcome.message)
     emit('changed')
+
+    // Mengambil, melepas, maupun memutuskan berkas semuanya menggeser isi
+    // antrean dan meja penilai, sementara halamannya tidak berpindah.
+    void navigation.refresh()
   } catch (exception) {
     errors.value = readValidationErrors(exception)
     toast.error(readErrorMessage(exception, 'Aksi gagal dijalankan.'))

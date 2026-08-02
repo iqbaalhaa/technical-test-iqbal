@@ -161,7 +161,13 @@ async function downloadPdf(application: Application): Promise<void> {
       <template v-else>
         <div class="overflow-x-auto">
           <table class="w-full min-w-208 text-sm">
-            <thead class="sticky top-14.25 z-10 bg-gray-50/95 backdrop-blur-sm">
+            <!--
+              Kepala tabel sengaja tidak dibuat sticky. Pembungkus gulir mendatar di
+              atasnya sudah menjadi scroll container tersendiri, sehingga offset sticky
+              tidak diukur terhadap layar melainkan terhadap pembungkus itu: kepala
+              tabel justru turun setinggi bilah atas dan menutupi baris pertama.
+            -->
+            <thead class="bg-gray-50">
               <tr class="border-b border-gray-200 text-left text-xs font-medium tracking-wide text-gray-500 uppercase">
                 <th scope="col" class="px-5 py-3">Nomor</th>
                 <th scope="col" class="px-5 py-3">Permohonan</th>

@@ -480,6 +480,7 @@ Seluruh endpoint diawali `/api`. Endpoint yang memerlukan token memakai header `
 | `GET` | `/references/document-types` | Token | Jenis dokumen aktif, untuk mengisi formulir permohonan |
 | `GET` | `/references/upload-rules` | Token | Batas ukuran, jumlah, dan format berkas yang diterima |
 | `GET` | `/dashboard` | Token | Ringkasan dashboard; bentuknya menyesuaikan peran pengguna |
+| `GET` | `/navigation/counters` | Token | Angka penanda menu samping; hanya memuat menu yang relevan bagi perannya |
 | `GET` | `/notifications` | Token | Kotak masuk pemberitahuan; filter `unread`, memuat `meta.unread_total` |
 | `POST` | `/notifications/{id}/read` | Token | Menandai satu pemberitahuan telah dibaca |
 | `POST` | `/notifications/read-all` | Token | Menandai seluruh pemberitahuan telah dibaca |
