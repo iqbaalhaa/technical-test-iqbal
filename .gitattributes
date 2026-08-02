@@ -1,0 +1,27 @@
+# Normalisasi akhir baris untuk seluruh repositori.
+#
+# Sebagian berkas di sini dieksekusi di dalam kontainer Linux. Bila repositori
+# ini digandakan pada Windows dengan core.autocrlf=true, berkas skrip akan
+# tersalin dengan akhiran CRLF, dan barisnya menjadi "#!/bin/sh\r". Kernel
+# membaca "\r" sebagai bagian dari nama penerjemah, lalu kontainer gagal
+# dijalankan dengan pesan yang menyesatkan.
+#
+# Menuliskan eol=lf memaksa berkasnya selalu tersalin dengan LF, terlepas dari
+# sistem operasi maupun setelan Git yang dipakai penguji.
+
+* text=auto eol=lf
+
+# Ditegaskan kembali untuk berkas yang paling berisiko bila akhirannya salah.
+*.sh        text eol=lf
+*.conf      text eol=lf
+Dockerfile  text eol=lf
+
+# Berkas biner tidak boleh disentuh sama sekali.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.woff  binary
+*.woff2 binary
