@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\MasterData\DocumentTypeController;
 use App\Http\Controllers\Api\MasterData\UserController;
+use App\Http\Controllers\Api\NavigationCounterController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ReviewController;
@@ -45,6 +46,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
      * Ringkasan dashboard, menyesuaikan peran pengguna yang sedang masuk.
      */
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    /*
+     * Angka penanda pada menu samping, menyesuaikan hak akses pengguna.
+     */
+    Route::get('navigation/counters', NavigationCounterController::class)->name('navigation.counters');
 
     /*
      * Kotak masuk pemberitahuan milik pengguna yang sedang masuk.
