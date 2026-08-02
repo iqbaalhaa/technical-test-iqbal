@@ -75,8 +75,13 @@ class PerformanceDatasetSeeder extends Seeder
 
         $this->call([RolePermissionSeeder::class, DocumentTypeSeeder::class]);
 
-        $applicantIds = $this->seedUsers(UserRole::Pemohon, self::APPLICANTS, 'pemohon');
-        $reviewerIds = $this->seedUsers(UserRole::Penilai, self::REVIEWERS, 'penilai');
+        // Penilai memulai penomoran namanya setelah jatah pemohon habis.
+        // Tanpa pergeseran ini keduanya berjalan pada rentang indeks yang
+        // sama, sehingga setiap nama pemohon punya kembaran persis di daftar
+        // penilai; yang terlihat sebagai data gandaan, bukan dua kelompok
+        // orang yang berbeda.
+        $applicantIds = $this->seedUsers(UserRole::Pemohon, self::APPLICANTS, 'pemohon', 0);
+        $reviewerIds = $this->seedUsers(UserRole::Penilai, self::REVIEWERS, 'penilai', self::APPLICANTS);
 
         $this->seedApplications($applicantIds, $reviewerIds);
         $this->attachSampleToDefaultAccounts();
@@ -87,7 +92,7 @@ class PerformanceDatasetSeeder extends Seeder
     /**
      * @return list<int>
      */
-    private function seedUsers(UserRole $role, int $total, string $prefix): array
+    private function seedUsers(UserRole $role, int $total, string $prefix, int $nameOffset): array
     {
         $this->command?->getOutput()->writeln("  Menanam {$total} akun {$role->value}");
 
@@ -106,7 +111,7 @@ class PerformanceDatasetSeeder extends Seeder
 
             foreach ($chunk as $index) {
                 $rows[] = [
-                    'name' => $this->personName($index),
+                    'name' => $this->personName($index + $nameOffset),
                     'email' => sprintf('%s%04d@contoh.test', $prefix, $index),
                     'email_verified_at' => $now,
                     'password' => $password,
@@ -144,6 +149,8 @@ class PerformanceDatasetSeeder extends Seeder
         $types = DocumentType::query()->get(['id', 'code'])->all();
         $statuses = $this->weightedStatuses();
         $titles = $this->titlePool();
+        $fallbackTitles = $this->fallbackTitles();
+        $descriptions = $this->descriptionPool();
         $notes = $this->notePool();
 
         $startId = (int) (DB::table('applications')->max('id') ?? 0);
@@ -166,6 +173,11 @@ class PerformanceDatasetSeeder extends Seeder
                 $createdAt = Carbon::now()->subDays(random_int(0, 364))->subMinutes(random_int(0, 1439));
                 $revision = $status === ApplicationStatus::RevisionRequested ? random_int(1, 2) : 0;
 
+                // Judulnya diambil dari daftar milik jenis dokumen ini, bukan
+                // dari satu kumpulan bersama, supaya isinya sejalan dengan
+                // kode yang tercetak pada nomor permohonan.
+                $titlesForType = $titles[$type->code] ?? $fallbackTitles;
+
                 $needsReviewer = !in_array($status, [ApplicationStatus::Draft, ApplicationStatus::Submitted], true);
                 $reviewerId = $needsReviewer ? $reviewerIds[array_rand($reviewerIds)] : null;
 
@@ -178,8 +190,8 @@ class PerformanceDatasetSeeder extends Seeder
                     'code' => sprintf('%s-%s-%06d', $type->code, $createdAt->format('Y'), $id),
                     'applicant_id' => $applicantId,
                     'document_type_id' => $type->id,
-                    'title' => $titles[array_rand($titles)],
-                    'description' => 'Permohonan diajukan sesuai persyaratan yang berlaku pada instansi terkait.',
+                    'title' => $titlesForType[array_rand($titlesForType)],
+                    'description' => $descriptions[array_rand($descriptions)],
                     'status' => $status->value,
                     'current_revision' => $revision,
                     'reviewer_id' => $reviewerId,
@@ -379,10 +391,36 @@ class PerformanceDatasetSeeder extends Seeder
         return $pool;
     }
 
+    /**
+     * Menyusun nama dari kombinasi nama depan dan nama belakang.
+     *
+     * Jumlah kedua daftar dipilih agar hasil kalinya melampaui seluruh akun
+     * yang ditanam, bukan sekadar per peran: 40 x 52 = 2.080 untuk 2.000
+     * akun. Karena indeksnya berjalan urut dan penilai digeser sejauh jatah
+     * pemohon, setiap akun memperoleh kombinasi yang berbeda.
+     *
+     * Daftar sebelumnya hanya menghasilkan 240 kombinasi untuk 2.000 akun,
+     * sehingga satu nama muncul sekitar delapan kali dan daftar pengguna
+     * terlihat seperti data yang digandakan.
+     */
     private function personName(int $index): string
     {
-        $first = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indah', 'Joko', 'Kartika', 'Lestari', 'Mira', 'Nanda', 'Oki', 'Putri', 'Rizal', 'Sari', 'Tono', 'Wulan'];
-        $last = ['Pratama', 'Wijaya', 'Nugroho', 'Santoso', 'Hidayat', 'Kusuma', 'Halim', 'Saputra', 'Maulana', 'Permana', 'Susanto', 'Rahayu'];
+        $first = [
+            'Andi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indah', 'Joko',
+            'Kartika', 'Lestari', 'Mira', 'Nanda', 'Oki', 'Putri', 'Rizal', 'Sari', 'Tono', 'Wulan',
+            'Adit', 'Bagas', 'Cahya', 'Dimas', 'Endah', 'Farid', 'Galuh', 'Hendra', 'Ika', 'Jihan',
+            'Krisna', 'Laras', 'Malik', 'Novi', 'Okta', 'Prasetyo', 'Ratna', 'Surya', 'Tiara', 'Yudha',
+        ];
+
+        $last = [
+            'Pratama', 'Wijaya', 'Nugroho', 'Santoso', 'Hidayat', 'Kusuma', 'Halim', 'Saputra',
+            'Maulana', 'Permana', 'Susanto', 'Rahayu', 'Anggraini', 'Firmansyah', 'Gunawan', 'Hakim',
+            'Iskandar', 'Julianto', 'Kurniawan', 'Lesmana', 'Mahendra', 'Nurhayati', 'Oktaviani',
+            'Purnomo', 'Ramadhan', 'Setiawan', 'Tanjung', 'Utomo', 'Wibowo', 'Yulianti',
+            'Zulkarnain', 'Adiputra', 'Basuki', 'Cahyono', 'Darmawan', 'Effendi', 'Fitriani',
+            'Gunadi', 'Handayani', 'Irawan', 'Jayadi', 'Kartono', 'Latif', 'Mardiyanto',
+            'Nasution', 'Prayoga', 'Rachmawati', 'Sihombing', 'Taufik', 'Wahyuni', 'Yusuf', 'Zaenal',
+        ];
 
         return $first[$index % count($first)].' '.$last[intdiv($index, count($first)) % count($last)];
     }
@@ -400,21 +438,119 @@ class PerformanceDatasetSeeder extends Seeder
     }
 
     /**
-     * @return list<string>
+     * Judul permohonan, dikelompokkan menurut kode jenis dokumennya.
+     *
+     * Sebelumnya judul diambil dari satu kumpulan tunggal tanpa memandang
+     * jenis dokumen, sehingga muncul baris seperti "kelayakan peralatan
+     * produksi" berkode IPL yang artinya Izin Pengelolaan Limbah. Data uji
+     * yang janggal seperti itu membuat pembacanya meragukan data yang lain,
+     * padahal yang keliru hanya penyusunannya.
+     *
+     * @return array<string, list<string>>
      */
     private function titlePool(): array
     {
         return [
-            'Permohonan kelayakan operasi gudang penyimpanan',
-            'Permohonan kelayakan bangunan kantor cabang',
-            'Permohonan kelayakan instalasi pengolahan limbah',
-            'Permohonan kelayakan peralatan produksi',
-            'Permohonan kelayakan konstruksi gedung bertingkat',
-            'Permohonan kelayakan fasilitas bongkar muat',
-            'Permohonan kelayakan sarana penunjang produksi',
-            'Permohonan kelayakan area penyimpanan bahan baku',
-            'Permohonan kelayakan jaringan distribusi internal',
-            'Permohonan kelayakan unit pendukung operasional',
+            // Izin Pemanfaatan Bangunan
+            'IPB' => [
+                'Permohonan pemanfaatan gedung kantor cabang',
+                'Permohonan alih fungsi ruang menjadi area layanan publik',
+                'Permohonan pemanfaatan bangunan bekas gudang menjadi kantor',
+                'Permohonan pemanfaatan lantai dasar untuk ruang arsip',
+                'Permohonan pemanfaatan bangunan penunjang di area pabrik',
+                'Permohonan perluasan pemanfaatan gedung serbaguna',
+            ],
+
+            // Izin Pengelolaan Limbah
+            'IPL' => [
+                'Permohonan izin instalasi pengolahan air limbah',
+                'Permohonan izin penampungan sementara limbah B3',
+                'Permohonan izin saluran pembuangan air hasil olahan',
+                'Permohonan izin pengelolaan limbah padat non-B3',
+                'Permohonan izin unit pengolahan limbah cair produksi',
+                'Permohonan izin penyimpanan limbah bahan berbahaya',
+            ],
+
+            // Sertifikat Kelayakan Konstruksi
+            'SKK' => [
+                'Permohonan kelayakan konstruksi gedung bertingkat',
+                'Permohonan kelayakan struktur bangunan gudang',
+                'Permohonan kelayakan fondasi bangunan produksi',
+                'Permohonan kelayakan rangka atap bentang lebar',
+                'Permohonan kelayakan konstruksi menara penopang',
+                'Permohonan kelayakan struktur dinding penahan tanah',
+            ],
+
+            // Sertifikat Kelayakan Operasi
+            'SKO' => [
+                'Permohonan kelayakan operasi gudang penyimpanan',
+                'Permohonan kelayakan operasi fasilitas bongkar muat',
+                'Permohonan kelayakan operasi jaringan distribusi internal',
+                'Permohonan kelayakan operasi unit pendukung operasional',
+                'Permohonan kelayakan operasi area penyimpanan bahan baku',
+                'Permohonan kelayakan operasi sistem pendingin ruang produksi',
+            ],
+
+            // Sertifikat Kelayakan Peralatan
+            'SKP' => [
+                'Permohonan kelayakan peralatan produksi',
+                'Permohonan kelayakan mesin pengemas otomatis',
+                'Permohonan kelayakan sarana penunjang produksi',
+                'Permohonan kelayakan alat angkat dan alat angkut',
+                'Permohonan kelayakan bejana tekan pada lini produksi',
+                'Permohonan kelayakan instalasi kelistrikan peralatan',
+            ],
+
+            // Sertifikat Laik Fungsi Bangunan
+            'SLF' => [
+                'Permohonan laik fungsi gedung kantor',
+                'Permohonan laik fungsi bangunan penyimpanan',
+                'Permohonan laik fungsi gedung layanan publik',
+                'Permohonan laik fungsi bangunan asrama pekerja',
+                'Permohonan laik fungsi gedung parkir bertingkat',
+                'Permohonan laik fungsi bangunan pos pengawasan',
+            ],
+        ];
+    }
+
+    /**
+     * Cadangan judul bila kelak ditambahkan jenis dokumen yang belum punya
+     * daftarnya sendiri. Tanpa ini seeder berhenti dengan galat indeks yang
+     * tidak menjelaskan apa pun kepada yang menjalankannya.
+     *
+     * @return list<string>
+     */
+    private function fallbackTitles(): array
+    {
+        return [
+            'Permohonan pemeriksaan kelayakan sarana',
+            'Permohonan penerbitan dokumen kelayakan',
+            'Permohonan pemeriksaan kelengkapan teknis',
+            'Permohonan penilaian kesesuaian bangunan',
+            'Permohonan peninjauan kelayakan fasilitas',
+            'Permohonan pembaruan dokumen kelayakan',
+        ];
+    }
+
+    /**
+     * Uraian permohonan.
+     *
+     * Sebelumnya seluruh 10.000 baris memakai satu kalimat yang sama persis.
+     * Pada tampilan detail hal itu langsung terlihat sebagai data buatan.
+     *
+     * @return list<string>
+     */
+    private function descriptionPool(): array
+    {
+        return [
+            'Permohonan diajukan sesuai persyaratan yang berlaku pada instansi terkait.',
+            'Berkas kelengkapan administrasi dan teknis dilampirkan pada unggahan permohonan.',
+            'Pengajuan merupakan bagian dari pemenuhan kewajiban perizinan berkala.',
+            'Lokasi objek permohonan berada dalam wilayah kerja instansi.',
+            'Permohonan diajukan menyusul selesainya pekerjaan pembangunan tahap akhir.',
+            'Data teknis mengacu pada hasil pemeriksaan terakhir oleh pihak ketiga.',
+            'Pengajuan dilakukan sebelum masa berlaku dokumen sebelumnya berakhir.',
+            'Rincian kapasitas dan spesifikasi tercantum pada dokumen pendukung terlampir.',
         ];
     }
 
