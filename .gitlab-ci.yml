@@ -1,0 +1,95 @@
+# Pemeriksaan otomatis untuk GitLab.
+#
+# Berkas ini berdampingan dengan .github/workflows/ci.yml dan bukan
+# penggantinya. Repositori ini berada di dua tempat: GitHub dan GitLab.
+# Masing-masing hanya mengenali berkas miliknya sendiri, sehingga alur yang
+# ditulis untuk GitHub Actions tidak akan pernah dijalankan GitLab, begitu
+# pula sebaliknya. Keduanya menjalankan pemeriksaan yang sama persis, yaitu
+# gaya penulisan dan pengujian pada backend, serta kompilasi pada frontend,
+# agar hasilnya tidak berbeda tergantung dari mana kodenya dibaca.
+
+stages:
+  - uji
+
+# Kedua pekerjaan tidak saling bergantung, jadi keduanya berada pada stage
+# yang sama supaya berjalan berdampingan. Kegagalan pada salah satunya tetap
+# menampilkan hasil dari yang lain.
+
+backend:
+  stage: uji
+  image: php:8.2-cli
+
+  services:
+    # Versi mayornya disamakan dengan basis data pengembangan agar perilaku
+    # yang diuji di sini sama dengan yang dijalankan di mesin lokal.
+    - name: postgres:18-alpine
+      alias: postgres
+
+  variables:
+    POSTGRES_DB: technical_test_iqbal_testing
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+
+    # Nama basis datanya sudah ditentukan phpunit.xml. Yang perlu diberikan
+    # di sini hanya alamat dan kredensial menuju layanan PostgreSQL di atas.
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_USERNAME: postgres
+    DB_PASSWORD: postgres
+
+    # Composer menolak berjalan sebagai root tanpa penegasan ini, dan seluruh
+    # job GitLab berjalan sebagai root di dalam kontainer.
+    COMPOSER_ALLOW_SUPERUSER: "1"
+
+  cache:
+    key:
+      files:
+        - backend/composer.lock
+    paths:
+      - backend/vendor/
+
+  before_script:
+    # Citra php:8.2-cli hanya membawa ekstensi inti, sehingga sisanya
+    # dipasang sendiri. pdo_pgsql untuk basis data; zip dan gd dibutuhkan
+    # PhpSpreadsheet saat mengekspor Excel dan dompdf saat mencetak PDF.
+    - apt-get update -yqq
+    - apt-get install -yqq --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libicu-dev
+    - docker-php-ext-configure gd --with-freetype --with-jpeg
+    - docker-php-ext-install -j"$(nproc)" bcmath gd intl pdo_pgsql zip
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+
+  script:
+    - cd backend
+    - composer install --prefer-dist --no-interaction --no-progress
+    - cp .env.example .env
+    - php artisan key:generate
+    # --test hanya melaporkan pelanggaran tanpa mengubah berkas, sehingga CI
+    # menolak kode yang belum dirapikan alih-alih diam-diam merapikannya.
+    - ./vendor/bin/pint --test
+    - php artisan test
+
+frontend:
+  stage: uji
+  image: node:22
+
+  cache:
+    key:
+      files:
+        - frontend/pnpm-lock.yaml
+    paths:
+      - frontend/node_modules/
+
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@10 --activate
+
+  script:
+    - cd frontend
+    # --frozen-lockfile menolak berjalan bila pnpm-lock.yaml tidak sesuai
+    # dengan package.json, sehingga versi yang diuji pasti sama dengan versi
+    # yang tercatat di repositori.
+    - pnpm install --frozen-lockfile
+    # Skrip build sudah menjalankan vue-tsc bersamaan dengan kompilasi Vite,
+    # jadi galat TypeScript ikut menggagalkan langkah ini.
+    - pnpm build

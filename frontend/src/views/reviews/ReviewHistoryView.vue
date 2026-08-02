@@ -34,7 +34,7 @@ const decisionOptions = [
 ]
 
 const decisionStyles: Record<string, { classes: string; icon: typeof BadgeCheck }> = {
-  approved: { classes: 'border-emerald-200 bg-emerald-50 text-emerald-800', icon: BadgeCheck },
+  approved: { classes: 'border-brand-200 bg-brand-50 text-brand-800', icon: BadgeCheck },
   revision_requested: { classes: 'border-orange-200 bg-orange-50 text-orange-800', icon: FilePenLine },
   rejected: { classes: 'border-red-200 bg-red-50 text-red-800', icon: CircleX },
 }

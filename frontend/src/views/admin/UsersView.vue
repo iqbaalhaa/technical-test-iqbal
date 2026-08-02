@@ -43,10 +43,17 @@ const roles: Array<{ value: UserRole; label: string; hint: string }> = [
   { value: 'admin', label: 'Administrator', hint: 'Mengelola master data dan akun pengguna' },
 ]
 
+/*
+ * Peran bukan status permohonan, sehingga tidak boleh meminjam warna
+ * semantiknya. Pembedanya dibuat berdasarkan kedalaman kewenangan: pemohon
+ * sebagai pihak luar memakai abu netral, penilai memakai brand muda, dan
+ * administrator memakai brand pekat. Violet sebelumnya berdiri sendiri di
+ * luar palet mana pun.
+ */
 const roleTone: Record<string, string> = {
-  pemohon: 'border-blue-200 bg-blue-50 text-blue-800',
-  penilai: 'border-violet-200 bg-violet-50 text-violet-800',
-  admin: 'border-brand-200 bg-brand-50 text-brand-700',
+  pemohon: 'border-gray-200 bg-gray-50 text-gray-700',
+  penilai: 'border-brand-200 bg-brand-50 text-brand-700',
+  admin: 'border-brand-600 bg-brand-600 text-white',
 }
 
 const form = reactive<UserInput>({

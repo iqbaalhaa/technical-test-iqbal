@@ -27,7 +27,10 @@ const styles: Record<ApplicationStatus, { classes: string; icon: LucideIcon }> =
   submitted: { classes: 'border-amber-200 bg-amber-50 text-amber-800', icon: Clock },
   under_review: { classes: 'border-blue-200 bg-blue-50 text-blue-800', icon: ScanEye },
   revision_requested: { classes: 'border-orange-200 bg-orange-50 text-orange-800', icon: FilePenLine },
-  approved: { classes: 'border-emerald-200 bg-emerald-50 text-emerald-800', icon: BadgeCheck },
+  // Disetujui memakai hijau kelembagaan, bukan emerald bawaan Tailwind, agar
+  // hanya ada satu hijau di seluruh antarmuka: yang sama dengan sidebar,
+  // tombol utama, dan kartu statistik.
+  approved: { classes: 'border-brand-200 bg-brand-50 text-brand-800', icon: BadgeCheck },
   rejected: { classes: 'border-red-200 bg-red-50 text-red-800', icon: CircleX },
 }
 

@@ -7,9 +7,9 @@ const toast = useToastStore()
 
 const styles: Record<string, { classes: string; icon: LucideIcon; iconColor: string }> = {
   success: {
-    classes: 'border-emerald-200 bg-white',
+    classes: 'border-brand-200 bg-white',
     icon: CircleCheck,
-    iconColor: 'text-emerald-600',
+    iconColor: 'text-brand-600',
   },
   error: { classes: 'border-red-200 bg-white', icon: CircleAlert, iconColor: 'text-red-600' },
   info: { classes: 'border-blue-200 bg-white', icon: Info, iconColor: 'text-blue-600' },
