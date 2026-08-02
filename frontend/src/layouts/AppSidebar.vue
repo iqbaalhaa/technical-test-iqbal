@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import {
   FileText,
   History,
@@ -12,17 +12,32 @@ import {
 } from '@lucide/vue'
 
 import { useAuthStore } from '@/stores/auth'
+import { useNavigationStore } from '@/stores/navigation'
+import type { NavigationCounters } from '@/services/navigation'
 
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const auth = useAuthStore()
+const navigation = useNavigationStore()
+
+/*
+ * Sidebar ikut terpasang ulang setiap kali halaman berganti, sehingga angka
+ * penanda selalu disegarkan mengikuti perpindahan menu tanpa perlu penjadwal
+ * tersendiri. Aksi yang tidak berpindah halaman menyegarkannya sendiri.
+ */
+onMounted(() => {
+  void navigation.refresh()
+})
 
 interface NavItem {
   name: string
   label: string
   icon: LucideIcon
   visible: boolean
+
+  /** Penanda jumlah yang ditampilkan di ujung menu, bila ada. */
+  counter?: keyof NavigationCounters
 }
 
 /*
@@ -46,13 +61,20 @@ const groups = computed(() =>
           label: auth.role === 'pemohon' ? 'Permohonan Saya' : 'Semua Permohonan',
           icon: FileText,
           visible: auth.can('applications.view-own') || auth.can('applications.view-any'),
+          counter: 'applications',
         },
       ] as NavItem[],
     },
     {
       title: 'Penilaian',
       items: [
-        { name: 'reviews.queue', label: 'Antrean Penilaian', icon: ListTodo, visible: auth.can('reviews.claim') },
+        {
+          name: 'reviews.queue',
+          label: 'Antrean Penilaian',
+          icon: ListTodo,
+          visible: auth.can('reviews.claim'),
+          counter: 'review_queue',
+        },
         {
           name: 'reviews.history',
           label: 'Histori Penilaian',
@@ -69,9 +91,21 @@ const groups = computed(() =>
       ] as NavItem[],
     },
   ]
-    .map((group) => ({ ...group, items: group.items.filter((item) => item.visible) }))
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => item.visible)
+        // Penanda dilekatkan di sini, bukan dibaca ulang dari template, agar
+        // tiap menu hanya sekali menanyakan angkanya kepada store.
+        .map((item) => ({ ...item, badge: item.counter ? navigation.counterFor(item.counter) : null })),
+    }))
     .filter((group) => group.items.length > 0),
 )
+
+/** Angka besar dipangkas supaya lebar menu tidak ikut melar. */
+function badgeText(total: number): string {
+  return total > 99 ? '99+' : String(total)
+}
 
 const initials = computed(() =>
   (auth.user?.name ?? '?')
@@ -161,7 +195,24 @@ const initials = computed(() =>
                 aria-hidden="true"
               />
               <component :is="item.icon" :size="20" class="shrink-0" aria-hidden="true" />
-              {{ item.label }}
+              <span class="truncate">{{ item.label }}</span>
+
+              <!--
+                Penanda jumlah memakai lapisan putih tipis, bukan merah.
+                Merah sudah dipakai lonceng pemberitahuan untuk hal yang belum
+                dibaca; angka di menu ini hanya menunjukkan banyaknya pekerjaan
+                yang menunggu, dan tidak perlu terbaca sebagai peringatan.
+                Artinya disebutkan bagi pembaca layar, sebab angka telanjang
+                tidak menjelaskan apa yang sedang dihitung.
+              -->
+              <span
+                v-if="item.badge"
+                class="ml-auto shrink-0 rounded-full bg-white/15 px-1.75 py-0.5 text-[11px] leading-4 font-semibold text-white tabular"
+                :title="item.badge.label"
+              >
+                <span class="sr-only">{{ item.badge.label }}: </span>
+                {{ badgeText(item.badge.total) }}
+              </span>
             </RouterLink>
           </li>
         </ul>
