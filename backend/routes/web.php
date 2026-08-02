@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ServiceIdentityController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -9,8 +10,4 @@ use Illuminate\Support\Facades\Route;
  * aplikasi Vue terpisah. Rute akar hanya menampilkan identitas layanan
  * agar mudah dipastikan bahwa server sudah berjalan.
  */
-Route::get('/', fn (): array => [
-    'name' => config('app.name'),
-    'status' => 'berjalan',
-    'api_prefix' => '/api',
-]);
+Route::get('/', ServiceIdentityController::class);
