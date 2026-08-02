@@ -18,11 +18,20 @@ if [ ! -f .env ]; then
     cp .env.example .env
 fi
 
-# Kunci aplikasi dipakai untuk mengenkripsi sesi dan token. Kunci hanya dibuat
-# bila belum ada, supaya menyalakan ulang kontainer tidak membatalkan data yang
-# sudah terenkripsi dengan kunci sebelumnya.
-if ! grep -q '^APP_KEY=base64:' .env; then
-    echo "[entrypoint] membuat APP_KEY"
+# Kunci aplikasi dipakai untuk mengenkripsi sesi dan muatan lain.
+#
+# Bila dijalankan lewat docker compose, kuncinya sudah disuntikkan sebagai
+# variabel lingkungan dan nilai itulah yang dipakai Laravel; membangkitkan
+# kunci baru di sini justru berbahaya, sebab kontainer aplikasi dan pekerja
+# antrean akan memegang kunci yang berbeda dan tidak dapat saling membaca
+# muatan terenkripsi satu sama lain.
+#
+# Pembangkitan di bawah hanya cadangan untuk penjalanan di luar compose,
+# misalnya saat citra ini dijalankan sendirian dengan `docker run`.
+if [ -n "${APP_KEY:-}" ]; then
+    echo "[entrypoint] APP_KEY diambil dari lingkungan"
+elif ! grep -q '^APP_KEY=base64:' .env; then
+    echo "[entrypoint] APP_KEY belum ada di lingkungan maupun .env, membuat kunci sementara"
     php artisan key:generate --force --no-interaction
 fi
 

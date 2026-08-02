@@ -201,6 +201,20 @@ Cara ini menggantikan seluruh bagian Instalasi di atas. Tidak perlu memasang PHP
 ```bash
 git clone https://github.com/iqbaalhaa/technical-test-iqbal.git
 cd technical-test-iqbal
+```
+
+Bangkitkan kunci enkripsi aplikasi satu kali. Kunci ini dipakai bersama oleh kontainer aplikasi dan pekerja antrean, sehingga harus ditentukan dari luar, bukan dibangkitkan sendiri-sendiri di dalam masing-masing kontainer:
+
+```bash
+cp .env.example .env
+echo "APP_KEY=base64:$(openssl rand -base64 32)" >> .env
+```
+
+Pada Windows tanpa `openssl`, kuncinya dapat diambil dari backend dengan `cd backend && php artisan key:generate --show`, lalu disalin ke berkas `.env` di direktori akar. Bila baris ini kosong, `docker compose` berhenti dan menyebutkan cara mengisinya.
+
+Setelah itu jalankan seluruh layanan:
+
+```bash
 docker compose up --build
 ```
 

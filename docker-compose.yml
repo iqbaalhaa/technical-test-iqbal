@@ -16,6 +16,19 @@ x-backend-environment: &backend-environment
   APP_URL: http://localhost:8000
   APP_LOCALE: id
 
+  # Kunci aplikasi diberikan dari luar, bukan dibangkitkan di dalam kontainer.
+  # Kontainer `app` dan `queue` memegang salinan berkas .env masing-masing di
+  # dalam citranya, sehingga bila keduanya membangkitkan kunci sendiri-sendiri
+  # keduanya akan memegang kunci yang berbeda. Sesi Redis dan muatan
+  # terenkripsi apa pun yang ditulis salah satu kontainer lalu dibaca kontainer
+  # lain akan gagal didekripsi.
+  #
+  # Bila belum diisi, compose berhenti dengan pesan yang menunjuk cara
+  # mengisinya. Nilainya dikutip karena tanda titik dua diikuti spasi di dalam
+  # pesan akan dibaca YAML sebagai awal pemetaan baru, dan tanda dolar tanpa
+  # kurung kurawal akan dibaca compose sebagai interpolasi yang tidak sah.
+  APP_KEY: '${APP_KEY:?APP_KEY belum diisi. Salin .env.example menjadi .env di direktori akar lalu isi kuncinya, petunjuknya ada di dalam berkas itu}'
+
   # Dipakai konfigurasi CORS. Hanya asal inilah yang boleh memanggil API.
   FRONTEND_URL: http://localhost:5173
 

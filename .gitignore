@@ -8,5 +8,10 @@
 .idea/
 .fleet/
 
+# Berkas lingkungan Docker Compose. Memuat kunci enkripsi aplikasi, sehingga
+# hanya contohnya yang boleh ikut tersimpan di repositori.
+.env
+!.env.example
+
 .DS_Store
 Thumbs.db
